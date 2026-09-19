@@ -52,7 +52,6 @@ fn parse_windterm_content_with_crypto(
             continue;
         }
 
-        let auto_login = parse_windterm_auto_login(entry, crypto)?;
         let target = entry
             .get("session.target")
             .and_then(|v| v.as_str())
@@ -69,6 +68,19 @@ fn parse_windterm_content_with_crypto(
             .and_then(normalize_windterm_string_ref)
             .unwrap_or(&host)
             .to_string();
+
+        let auto_login = match parse_windterm_auto_login(entry, crypto) {
+            Ok(auto_login) => auto_login,
+            Err(error) => {
+                tracing::warn!(
+                    session_name = %name,
+                    session_target = %target,
+                    %error,
+                    "Skipping unreadable WindTerm auto-login credentials during session import"
+                );
+                None
+            }
+        };
 
         let port = match entry.get("session.port").and_then(|v| v.as_u64()) {
             Some(port) if (1..=u64::from(u16::MAX)).contains(&port) => port as u16,
@@ -130,6 +142,7 @@ fn parse_windterm_content_with_crypto(
             },
             group_path,
             description,
+            tags: Vec::new(),
             sort_order: 0,
             icon,
             auth: Some(auth),
@@ -304,6 +317,8 @@ fn prepare_windterm_auth(
     {
         return Ok(ConnectionAuth {
             mode: "password".to_string(),
+            account_id: None,
+            password_source: None,
             password_id: None,
             password: Some(encrypt_import_secret(password)?),
             key_id: None,
@@ -316,6 +331,8 @@ fn prepare_windterm_auth(
     if let Some(key_id) = import_windterm_key(entry, auto_login, source_path, session_name, ssh_keys, key_ids)? {
         return Ok(ConnectionAuth {
             mode: "key".to_string(),
+            account_id: None,
+            password_source: None,
             password_id: None,
             password: None,
             key_id: Some(key_id),
@@ -327,6 +344,8 @@ fn prepare_windterm_auth(
 
     Ok(ConnectionAuth {
         mode: "none".to_string(),
+        account_id: None,
+        password_source: None,
         password_id: None,
         password: None,
         key_id: None,

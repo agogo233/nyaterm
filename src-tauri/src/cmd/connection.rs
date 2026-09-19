@@ -171,6 +171,7 @@ fn is_supported_connection_icon_format(format: image::ImageFormat) -> bool {
 
 fn normalize_connection_for_save(connection: &mut SavedConnection) {
     config::migrate_legacy_ssh_agent_settings(connection);
+    config::migrate_legacy_asset_tags(connection);
 }
 
 fn validate_ssh_agent_forwarding_identity_inputs(
@@ -220,6 +221,30 @@ pub fn save_connection(
     validate_vnc_config(&connection)?;
 
     if let Some(ref mut auth) = connection.auth {
+        // account_id: Some("") means explicitly cleared, None means preserve existing
+        match auth.account_id.as_deref() {
+            Some("") => auth.account_id = None,
+            None => {
+                auth.account_id = existing
+                    .as_ref()
+                    .and_then(|entry| entry.auth.as_ref())
+                    .and_then(|entry| entry.account_id.clone());
+            }
+            _ => {}
+        }
+
+        // password_source: Some("") means legacy/default behavior, None means preserve existing
+        match auth.password_source.as_deref() {
+            Some("") => auth.password_source = None,
+            None => {
+                auth.password_source = existing
+                    .as_ref()
+                    .and_then(|entry| entry.auth.as_ref())
+                    .and_then(|entry| entry.password_source.clone());
+            }
+            _ => {}
+        }
+
         // password_id: Some("") means explicitly cleared, None means preserve existing
         match auth.password_id.as_deref() {
             Some("") => auth.password_id = None,
@@ -230,6 +255,14 @@ pub fn save_connection(
                     .and_then(|a| a.password_id.clone());
             }
             _ => {}
+        }
+
+        if matches!(
+            connection.config,
+            config::ConnectionType::Ssh { .. } | config::ConnectionType::Telnet { .. }
+        ) && auth.account_id.as_deref().is_some_and(|id| !id.is_empty())
+        {
+            auth.password_id = None;
         }
 
         // password: non-empty = encrypt new value, "" = explicitly clear, None = preserve
@@ -632,6 +665,23 @@ fn validate_private_key_content(content: &str, passphrase: Option<&str>) -> AppR
     }
 }
 
+fn derive_public_key_for_copy(content: &str, passphrase: Option<&str>) -> AppResult<String> {
+    let usable_passphrase = passphrase.filter(|value| !value.is_empty());
+    if let Ok(private_key) = russh::keys::decode_secret_key(content, usable_passphrase) {
+        return private_key.public_key().to_openssh().map_err(|error| {
+            AppError::Config(format!("failed to encode SSH public key: {error}"))
+        });
+    }
+
+    // OpenSSH containers keep the public key outside the encrypted private payload.
+    let private_key = ssh_key::PrivateKey::from_openssh(content)
+        .map_err(|error| AppError::Config(format!("failed to derive SSH public key: {error}")))?;
+    private_key
+        .public_key()
+        .to_openssh()
+        .map_err(|error| AppError::Config(format!("failed to encode SSH public key: {error}")))
+}
+
 fn validate_certificate_content(content: &str) -> AppResult<()> {
     russh::keys::Certificate::from_openssh(content)
         .map(|_| ())
@@ -753,9 +803,10 @@ fn find_connection_for_proxy_jump<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        CONNECTION_ICON_MAX_BYTES, delete_group_from_config, import_connection_icon_data_url,
+        CONNECTION_ICON_MAX_BYTES, SavedAccountSummary, delete_group_from_config,
+        derive_public_key_for_copy, import_connection_icon_data_url,
         import_connection_icon_from_path, normalize_connection_for_save,
-        resolve_private_key_for_save, resolve_text_secret_input,
+        resolve_account_password_update, resolve_private_key_for_save, resolve_text_secret_input,
         update_connection_asset_from_monitoring_in_config, update_connection_icon_in_config,
         validate_certificate_content, validate_local_terminal_config, validate_private_key_content,
         validate_proxy_jump_config, validate_sftp_settings_config,
@@ -764,8 +815,8 @@ mod tests {
     use crate::config::{
         AiExecutionProfile, AssetAccelerator, AssetAcceleratorType, AssetDisk, AssetDiskPurpose,
         AssetMetadata, ConnectionAuth, ConnectionNetwork, ConnectionType, Group, SavedConnection,
-        SessionsConfig, SftpSettings, SshKey, VncClipboardSettings, VncDisplaySettings,
-        VncReconnectSettings, VncSecuritySettings,
+        SavedPassword, SessionsConfig, SftpSettings, SshKey, VncClipboardSettings,
+        VncDisplaySettings, VncReconnectSettings, VncSecuritySettings,
     };
     use base64::Engine;
     use std::fs;
@@ -784,6 +835,50 @@ FkHpYgNw65KCWCTXtP7ye2czMC3zjn2r98pJLobsLYQgRiHIv/CUdAdsqbvMPECB+wl/UQ
 e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
 7/wNsnDM0T7nLv/Q==
 -----END OPENSSH PRIVATE KEY-----";
+
+    #[test]
+    fn account_password_update_supports_preserve_replace_and_delete() {
+        crate::utils::crypto::set_master_password(None);
+        let existing = crate::utils::crypto::encrypt("old-secret").expect("encrypt existing");
+
+        assert_eq!(
+            resolve_account_password_update(None, Some(&existing)).expect("preserve"),
+            Some(existing.clone())
+        );
+
+        let replacement = resolve_account_password_update(Some("new-secret"), Some(&existing))
+            .expect("replace")
+            .expect("replacement ciphertext");
+        assert_eq!(
+            crate::utils::crypto::decrypt(&replacement).expect("decrypt replacement"),
+            "new-secret"
+        );
+
+        assert_eq!(
+            resolve_account_password_update(Some(""), Some(&existing)).expect("delete"),
+            None
+        );
+        assert_eq!(
+            resolve_account_password_update(Some(""), None).expect("empty new account"),
+            None
+        );
+    }
+
+    #[test]
+    fn saved_account_list_redacts_password_but_keeps_metadata() {
+        let summary = SavedAccountSummary::from(SavedPassword {
+            id: "account-1".to_string(),
+            name: "Production".to_string(),
+            username: "admin".to_string(),
+            password: Some("encrypted-secret".to_string()),
+            has_password: true,
+        });
+        let serialized = serde_json::to_value(&summary).expect("serialize account summary");
+
+        assert_eq!(serialized["username"], "admin");
+        assert_eq!(serialized["has_password"], true);
+        assert!(serialized.get("password").is_none());
+    }
 
     fn temp_connection_icon_path(extension: &str) -> PathBuf {
         let nanos = SystemTime::now()
@@ -809,6 +904,7 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
             },
             group_id: None,
             description: None,
+            tags: Vec::new(),
             sort_order: 0,
             icon: None,
             icon_auto_detect: None,
@@ -878,6 +974,7 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
             },
             group_id: None,
             description: None,
+            tags: Vec::new(),
             sort_order: 0,
             icon: None,
             icon_auto_detect: None,
@@ -921,6 +1018,7 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
             },
             group_id: None,
             description: None,
+            tags: Vec::new(),
             sort_order: 0,
             icon: None,
             icon_auto_detect: None,
@@ -956,6 +1054,7 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
             },
             group_id: None,
             description: None,
+            tags: Vec::new(),
             sort_order: 0,
             icon: None,
             icon_auto_detect: None,
@@ -1115,6 +1214,46 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
     fn encrypted_private_key_without_passphrase_is_accepted() {
         validate_private_key_content(TEST_ENCRYPTED_PRIVATE_KEY, None)
             .expect("encrypted private key can be saved without passphrase");
+    }
+
+    #[test]
+    fn derive_public_key_for_copy_matches_private_key_public_key() {
+        let private_key = russh::keys::decode_secret_key(TEST_PRIVATE_KEY, None)
+            .expect("test private key should decode");
+        let expected = private_key
+            .public_key()
+            .to_openssh()
+            .expect("test public key should encode");
+
+        let actual = derive_public_key_for_copy(TEST_PRIVATE_KEY, None)
+            .expect("public key should be derived from the private key");
+
+        ssh_key::PublicKey::from_openssh(&actual).expect("derived key should be valid OpenSSH");
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn derive_public_key_for_copy_reads_encrypted_openssh_public_section() {
+        let container = ssh_key::PrivateKey::from_openssh(TEST_ENCRYPTED_PRIVATE_KEY)
+            .expect("encrypted OpenSSH container should parse without decrypting its payload");
+        let expected = container
+            .public_key()
+            .to_openssh()
+            .expect("container public key should encode");
+
+        let actual = derive_public_key_for_copy(TEST_ENCRYPTED_PRIVATE_KEY, None)
+            .expect("public key should be readable without a stored passphrase");
+
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn derive_public_key_for_copy_rejects_invalid_private_key() {
+        let invalid = "-----BEGIN PRIVATE KEY-----\nnot-a-private-key\n-----END PRIVATE KEY-----";
+        let error = derive_public_key_for_copy(invalid, None)
+            .expect_err("invalid private-key data must not produce a public key");
+
+        assert!(!error.to_string().contains("BEGIN PRIVATE KEY"));
     }
 
     #[test]
@@ -1381,9 +1520,12 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
         let mut target = ssh_connection("target", Some("proxy"));
         target.group_id = Some("group".to_string());
         target.description = Some("keep description".to_string());
+        target.tags = vec!["preserve".to_string()];
         target.sort_order = 42;
         target.auth = Some(ConnectionAuth {
             mode: "key".to_string(),
+            account_id: None,
+            password_source: None,
             password_id: Some("password-id".to_string()),
             password: Some("encrypted".to_string()),
             has_password: true,
@@ -1421,7 +1563,6 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
                 count: Some(1),
                 purpose: Some(AssetDiskPurpose::System),
             }]),
-            tags: Some(vec!["preserve".to_string()]),
             notes: Some("preserve notes".to_string()),
             updated_at: Some("2026-08-03T01:00:00.000Z".to_string()),
             ..Default::default()
@@ -1449,7 +1590,6 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
                     count: Some(4),
                     memory_bytes: Some(80 * 1024 * 1024 * 1024),
                 }]),
-                tags: Some(vec!["ignored".to_string()]),
                 notes: Some("ignored".to_string()),
                 updated_at: Some("2026-08-03T02:00:00.000Z".to_string()),
                 ..Default::default()
@@ -1463,6 +1603,7 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
         assert_eq!(updated.config, original.config);
         assert_eq!(updated.group_id, original.group_id);
         assert_eq!(updated.description, original.description);
+        assert_eq!(updated.tags, vec!["preserve".to_string()]);
         assert_eq!(updated.sort_order, original.sort_order);
         assert_eq!(
             updated.auth.as_ref().unwrap().key_id,
@@ -1485,7 +1626,6 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
         assert_eq!(asset.cpu_model.as_deref(), Some("New CPU"));
         assert_eq!(asset.cpu_cores, Some(16));
         assert_eq!(asset.memory_bytes, Some(64 * 1024 * 1024 * 1024));
-        assert_eq!(asset.tags.as_deref(), Some(&["preserve".to_string()][..]));
         assert_eq!(asset.notes.as_deref(), Some("preserve notes"));
         assert_eq!(
             asset.updated_at.as_deref(),
@@ -1540,6 +1680,21 @@ e+JpiSq66Z6GIt0801skPh20jxOO3F52SoX1IeO5D5PXfZrfSZlw6S8c7bwyp2FHxDewRx
             assert!(forwarding.enabled, "mode={mode}");
             assert!(forwarding.sources.stored_keys, "mode={mode}");
         }
+    }
+
+    #[test]
+    fn save_boundary_normalizes_connection_tags() {
+        let mut connection = connection_with_auth_mode("password");
+        connection.tags = vec![
+            " production ".to_string(),
+            String::new(),
+            "production".to_string(),
+            "Production".to_string(),
+        ];
+
+        normalize_connection_for_save(&mut connection);
+
+        assert_eq!(connection.tags, vec!["production", "Production"]);
     }
 
     #[cfg(unix)]
@@ -1652,6 +1807,14 @@ pub fn get_ssh_key_private_key(app: tauri::AppHandle, id: String) -> AppResult<O
 }
 
 #[tauri::command]
+pub fn get_ssh_key_public_key(app: tauri::AppHandle, id: String) -> AppResult<String> {
+    let key = config::load_key_by_id(&app, &id)?;
+    let private_key = config::decrypt_key_pem(&key)?
+        .ok_or_else(|| AppError::Config("SSH private key data is missing".to_string()))?;
+    derive_public_key_for_copy(&private_key, key.passphrase.as_deref())
+}
+
+#[tauri::command]
 pub fn save_ssh_key(app: tauri::AppHandle, mut key: SshKey) -> AppResult<String> {
     let mut cfg = config::load_keys(&app)?;
 
@@ -1691,6 +1854,21 @@ pub fn delete_ssh_key(app: tauri::AppHandle, id: String) -> AppResult<()> {
     config::save_keys(&app, &cfg)?;
     schedule_cloud_sync_notify(app.clone());
     Ok(())
+}
+
+#[tauri::command]
+pub fn get_known_hosts() -> AppResult<Vec<crate::storage::KnownHostEntry>> {
+    crate::storage::list_known_hosts()
+}
+
+#[tauri::command]
+pub fn delete_known_host(id: String) -> AppResult<()> {
+    crate::storage::delete_known_host(&id)
+}
+
+#[tauri::command]
+pub fn clear_known_hosts() -> AppResult<()> {
+    crate::storage::clear_known_hosts()
 }
 
 #[tauri::command]
@@ -1904,18 +2082,49 @@ pub fn import_quick_commands(
 
 // --- Password management ---
 
-#[tauri::command]
-pub fn get_saved_passwords(app: tauri::AppHandle) -> AppResult<Vec<SavedPassword>> {
-    let mut cfg = config::load_passwords(&app)?;
-    for p in &mut cfg.passwords {
-        p.password = None;
+#[derive(Debug, serde::Serialize)]
+pub struct SavedAccountSummary {
+    id: String,
+    name: String,
+    username: String,
+    has_password: bool,
+}
+
+impl From<SavedPassword> for SavedAccountSummary {
+    fn from(entry: SavedPassword) -> Self {
+        Self {
+            id: entry.id,
+            name: entry.name,
+            username: entry.username,
+            has_password: entry.has_password,
+        }
     }
-    Ok(cfg.passwords)
+}
+
+#[tauri::command]
+pub fn get_saved_passwords(app: tauri::AppHandle) -> AppResult<Vec<SavedAccountSummary>> {
+    Ok(config::load_passwords(&app)?
+        .passwords
+        .into_iter()
+        .map(SavedAccountSummary::from)
+        .collect())
 }
 
 #[tauri::command]
 pub fn get_saved_password_value(app: tauri::AppHandle, id: String) -> AppResult<Option<String>> {
     Ok(config::load_password_by_id(&app, &id)?.password)
+}
+
+fn resolve_account_password_update(
+    incoming: Option<&str>,
+    existing_ciphertext: Option<&str>,
+) -> AppResult<Option<String>> {
+    match incoming {
+        Some(plain) if !plain.is_empty() => crypto::encrypt(plain).map(Some),
+        Some("") => Ok(None),
+        None => Ok(existing_ciphertext.map(str::to_string)),
+        _ => Ok(None),
+    }
 }
 
 #[tauri::command]
@@ -1928,10 +2137,10 @@ pub fn save_password(app: tauri::AppHandle, mut entry: SavedPassword) -> AppResu
     let target_id = entry.id.clone();
     let existing = cfg.passwords.iter().find(|p| p.id == target_id);
 
-    entry.password = match entry.password.as_deref() {
-        Some(plain) if !plain.is_empty() => Some(crypto::encrypt(plain)?),
-        _ => existing.and_then(|e| e.password.clone()),
-    };
+    entry.password = resolve_account_password_update(
+        entry.password.as_deref(),
+        existing.and_then(|entry| entry.password.as_deref()),
+    )?;
 
     if let Some(ex) = cfg.passwords.iter_mut().find(|p| p.id == target_id) {
         *ex = entry;

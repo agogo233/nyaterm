@@ -37,6 +37,7 @@ use crate::core::{
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    platform::prepare_appimage_wayland_backend();
     portable_updater::schedule_cleanup_from_environment();
     let runtime = runtime::resolve().expect("failed to resolve runtime paths");
     runtime::prepare_webview_environment(&runtime);
@@ -183,10 +184,12 @@ pub fn run() {
             cmd::clipboard::read_clipboard_text,
             cmd::clipboard::write_clipboard_text,
             cmd::clipboard::read_clipboard_path_payload,
+            cmd::file_clipboard::read_clipboard_file_paths,
             cmd::clipboard::upload_clipboard_image_to_ssh,
             cmd::log::append_frontend_logs,
             cmd::log::export_diagnostics,
             cmd::note::list_note_tree,
+            cmd::note::export_notes,
             cmd::note::get_note,
             cmd::note::create_note_folder,
             cmd::note::create_note,
@@ -268,6 +271,7 @@ pub fn run() {
             cmd::session::zmodem_accept_download,
             cmd::session::zmodem_accept_upload,
             cmd::session::zmodem_cancel,
+            cmd::session::serial_modem_upload,
             cmd::sftp::get_home_dir,
             cmd::sftp::list_remote_dir,
             cmd::sftp::list_remote_child_directories,
@@ -290,6 +294,8 @@ pub fn run() {
             cmd::sftp::download_remote_directory,
             cmd::sftp::upload_local_directory,
             cmd::sftp::copy_file_entry,
+            cmd::sftp::move_file_entry,
+            cmd::sftp::find_missing_remote_entries,
             cmd::sftp::pause_transfer,
             cmd::sftp::resume_transfer,
             cmd::sftp::cancel_transfer,
@@ -321,8 +327,12 @@ pub fn run() {
             cmd::connection::get_ssh_keys,
             cmd::connection::get_ssh_key_passphrase,
             cmd::connection::get_ssh_key_private_key,
+            cmd::connection::get_ssh_key_public_key,
             cmd::connection::save_ssh_key,
             cmd::connection::delete_ssh_key,
+            cmd::connection::get_known_hosts,
+            cmd::connection::delete_known_host,
+            cmd::connection::clear_known_hosts,
             cmd::connection::get_groups,
             cmd::connection::save_group,
             cmd::connection::delete_group,

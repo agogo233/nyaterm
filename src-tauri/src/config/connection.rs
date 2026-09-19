@@ -367,6 +367,38 @@ pub fn migrate_legacy_ssh_agent_settings(connection: &mut SavedConnection) -> bo
     changed
 }
 
+pub fn normalize_connection_tags(tags: &mut Vec<String>) -> bool {
+    let original = tags.clone();
+    let mut seen = HashSet::new();
+    let mut normalized = Vec::with_capacity(tags.len());
+
+    for tag in tags.drain(..) {
+        let tag = tag.trim();
+        if tag.is_empty() || !seen.insert(tag.to_string()) {
+            continue;
+        }
+        normalized.push(tag.to_string());
+    }
+
+    let changed = normalized != original;
+    *tags = normalized;
+    changed
+}
+
+pub fn migrate_legacy_asset_tags(connection: &mut SavedConnection) -> bool {
+    let legacy_tags = connection
+        .asset
+        .as_mut()
+        .and_then(|asset| asset.legacy_tags.take());
+    let migrated = legacy_tags.is_some();
+
+    if let Some(legacy_tags) = legacy_tags {
+        connection.tags.extend(legacy_tags);
+    }
+
+    normalize_connection_tags(&mut connection.tags) || migrated
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum SftpCwdFollowMode {
@@ -427,6 +459,8 @@ impl SshTerminalType {
 pub struct SftpSettings {
     #[serde(default = "default_true")]
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub compatibility_mode: bool,
     #[serde(default)]
     pub cwd_follow_mode: SftpCwdFollowMode,
     #[serde(
@@ -448,6 +482,7 @@ impl Default for SftpSettings {
     fn default() -> Self {
         Self {
             enabled: true,
+            compatibility_mode: false,
             cwd_follow_mode: SftpCwdFollowMode::ShellIntegration,
             shell_detection_timeout_ms: default_sftp_shell_detection_timeout_ms(),
             filename_encoding: String::new(),
@@ -553,6 +588,19 @@ fn is_standard_ssh_profile(value: &SshProfile) -> bool {
     *value == SshProfile::Standard
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SerialModemUploadProtocol {
+    Xmodem,
+    Ymodem,
+    #[default]
+    Zmodem,
+}
+
+fn is_default_serial_modem_upload_protocol(value: &SerialModemUploadProtocol) -> bool {
+    *value == SerialModemUploadProtocol::Zmodem
+}
+
 /// Type-specific configuration for each connection kind.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -646,6 +694,11 @@ pub enum ConnectionType {
         ai_execution_profile: AiExecutionProfile,
         #[serde(default = "default_backspace_mode_serial")]
         backspace_mode: String,
+        #[serde(
+            default,
+            skip_serializing_if = "is_default_serial_modem_upload_protocol"
+        )]
+        modem_upload_protocol: SerialModemUploadProtocol,
         #[serde(default)]
         encoding: String,
     },
@@ -897,7 +950,15 @@ fn default_vnc_reconnect_attempts() -> u32 {
 pub struct ConnectionAuth {
     #[serde(default = "default_auth_mode")]
     pub mode: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<String>,
+    /// Password material source for SSH and Telnet. `connection` disables
+    /// saved-account password fallback while retaining the account username.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password_source: Option<String>,
+    /// Legacy saved-password reference. New SSH and Telnet configurations use
+    /// `account_id`; RDP and VNC continue to use this field for password-only UX.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub password_id: Option<String>,
     /// Inline password: AES-encrypted on disk, plaintext from frontend during save.
     #[serde(default)]
@@ -1109,8 +1170,8 @@ pub struct AssetMetadata {
     pub accelerators: Option<Vec<AssetAccelerator>>,
     #[serde(default)]
     pub disks: Option<Vec<AssetDisk>>,
-    #[serde(default)]
-    pub tags: Option<Vec<String>>,
+    #[serde(default, rename = "tags", skip_serializing)]
+    pub legacy_tags: Option<Vec<String>>,
     #[serde(default)]
     pub notes: Option<String>,
     #[serde(default)]
@@ -1133,6 +1194,8 @@ pub struct SavedConnection {
     pub group_id: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     #[serde(default)]
     pub sort_order: i32,
     #[serde(default)]
@@ -1266,6 +1329,7 @@ pub fn load_sessions(app: &AppHandle) -> AppResult<SessionsConfig> {
     let mut migrated = false;
     for connection in &mut config.connections {
         migrated |= migrate_legacy_ssh_agent_settings(connection);
+        migrated |= migrate_legacy_asset_tags(connection);
     }
     if migrated {
         save_sessions(app, &config)?;
@@ -1278,6 +1342,7 @@ pub fn save_sessions(app: &AppHandle, config: &SessionsConfig) -> AppResult<()> 
     let _ = app;
     let mut sanitized = config.clone();
     for conn in &mut sanitized.connections {
+        migrate_legacy_asset_tags(conn);
         match &mut conn.config {
             ConnectionType::LocalTerminal {
                 ai_execution_profile,
@@ -1396,7 +1461,9 @@ pub fn resolve_connection_encoding(app: &AppHandle, conn: &SavedConnection) -> S
 pub fn load_connection_by_id(app: &AppHandle, id: &str) -> AppResult<SavedConnection> {
     let mut conn = storage::get_connection(id)?
         .ok_or_else(|| AppError::SessionNotFound(format!("Connection '{}' not found", id)))?;
-    if migrate_legacy_ssh_agent_settings(&mut conn) {
+    let mut migrated = migrate_legacy_ssh_agent_settings(&mut conn);
+    migrated |= migrate_legacy_asset_tags(&mut conn);
+    if migrated {
         let mut config = storage::load_sessions()?;
         if let Some(stored) = config.connections.iter_mut().find(|stored| stored.id == id) {
             *stored = conn.clone();
@@ -1419,12 +1486,50 @@ mod tests {
         MAX_SFTP_PIPELINE_DEPTH, MAX_SSH_AGENT_ENVIRONMENT_VARIABLE_LEN,
         MAX_SSH_AGENT_FORWARDING_ENDPOINTS, MAX_SSH_AGENT_FORWARDING_IDENTITIES,
         MAX_SSH_AGENT_UNIX_SOCKET_PATH_LEN, MIN_SFTP_PIPELINE_DEPTH, SavedConnection,
-        SftpCwdFollowMode, SftpSettings, SshAgentEndpoint, SshAgentForwardingConfig,
-        SshAgentForwardingPolicy, SshAgentForwardingSources, SshAlgorithmMode, SshProfile,
-        SshTerminalType, effective_cwd_follow_mode, effective_cwd_follow_mode_for_profile,
-        migrate_legacy_ssh_agent_settings, resolve_ssh_terminal_type, validate_ssh_agent_endpoint,
-        validate_ssh_agent_settings,
+        SerialModemUploadProtocol, SftpCwdFollowMode, SftpSettings, SshAgentEndpoint,
+        SshAgentForwardingConfig, SshAgentForwardingPolicy, SshAgentForwardingSources,
+        SshAlgorithmMode, SshProfile, SshTerminalType, effective_cwd_follow_mode,
+        effective_cwd_follow_mode_for_profile, migrate_legacy_asset_tags,
+        migrate_legacy_ssh_agent_settings, normalize_connection_tags, resolve_ssh_terminal_type,
+        validate_ssh_agent_endpoint, validate_ssh_agent_settings,
     };
+
+    #[test]
+    fn serial_modem_protocol_defaults_to_zmodem_for_legacy_connections() {
+        let connection: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "serial-1",
+            "name": "Serial",
+            "type": "serial",
+            "port_name": "COM3"
+        }))
+        .expect("serial connection");
+
+        let ConnectionType::Serial {
+            modem_upload_protocol,
+            ..
+        } = &connection.config
+        else {
+            panic!("expected serial connection");
+        };
+        assert_eq!(*modem_upload_protocol, SerialModemUploadProtocol::Zmodem);
+        let encoded = serde_json::to_value(&connection).expect("serialized connection");
+        assert!(encoded.get("modem_upload_protocol").is_none());
+    }
+
+    #[test]
+    fn serial_modem_protocol_round_trips_non_default_values() {
+        let connection: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "serial-1",
+            "name": "Serial",
+            "type": "serial",
+            "port_name": "COM3",
+            "modem_upload_protocol": "ymodem"
+        }))
+        .expect("serial connection");
+
+        let encoded = serde_json::to_value(&connection).expect("serialized connection");
+        assert_eq!(encoded["modem_upload_protocol"], "ymodem");
+    }
 
     #[test]
     fn saved_connection_defaults_missing_post_login_to_none() {
@@ -1969,12 +2074,16 @@ mod tests {
         .expect("connection");
 
         assert!(connection.sftp.enabled);
+        assert!(!connection.sftp.compatibility_mode);
         assert_eq!(
             connection.sftp.cwd_follow_mode,
             SftpCwdFollowMode::ShellIntegration
         );
         assert_eq!(connection.sftp.shell_detection_timeout_ms, 3000);
         assert_eq!(connection.sftp.pipeline_depth, None);
+
+        let encoded = serde_json::to_value(&connection).expect("serialized connection");
+        assert!(encoded.get("sftp").is_none());
     }
 
     #[test]
@@ -2010,6 +2119,34 @@ mod tests {
         assert_eq!(encoded["pipeline_depth"], 32);
         let decoded: SftpSettings = serde_json::from_value(encoded).expect("roundtrip settings");
         assert_eq!(decoded.pipeline_depth, Some(32));
+    }
+
+    #[test]
+    fn sftp_compatibility_mode_defaults_off_and_only_serializes_when_enabled() {
+        let automatic = serde_json::to_value(SftpSettings::default()).expect("default settings");
+        assert!(automatic.get("compatibility_mode").is_none());
+
+        let settings = SftpSettings {
+            compatibility_mode: true,
+            ..SftpSettings::default()
+        };
+        let encoded = serde_json::to_value(&settings).expect("compatibility settings");
+        assert_eq!(encoded["compatibility_mode"], true);
+        let decoded: SftpSettings = serde_json::from_value(encoded).expect("roundtrip settings");
+        assert!(decoded.compatibility_mode);
+
+        let connection: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-1",
+            "name": "Test",
+            "type": "ssh",
+            "host": "example.com",
+            "port": 22,
+            "username": "root",
+            "sftp": { "compatibility_mode": true }
+        }))
+        .expect("connection");
+        let encoded = serde_json::to_value(connection).expect("serialized connection");
+        assert_eq!(encoded["sftp"]["compatibility_mode"], true);
     }
 
     #[test]
@@ -2104,6 +2241,101 @@ mod tests {
         .expect("connection");
 
         assert!(connection.asset.is_none());
+        assert!(connection.tags.is_empty());
+    }
+
+    #[test]
+    fn saved_connection_tags_roundtrip_and_empty_tags_are_omitted() {
+        let tagged: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-tagged",
+            "name": "Tagged",
+            "type": "ssh",
+            "host": "example.com",
+            "tags": ["production", "gpu"]
+        }))
+        .expect("tagged connection");
+        let tagged_json = serde_json::to_value(tagged).expect("serialize tagged connection");
+        assert_eq!(
+            tagged_json["tags"],
+            serde_json::json!(["production", "gpu"])
+        );
+
+        let empty: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-empty",
+            "name": "Empty",
+            "type": "ssh",
+            "host": "example.com",
+            "tags": []
+        }))
+        .expect("empty connection");
+        let empty_json = serde_json::to_value(empty).expect("serialize empty connection");
+        assert!(empty_json.get("tags").is_none());
+    }
+
+    #[test]
+    fn normalizes_connection_tags_without_changing_case() {
+        let mut tags = vec![
+            " production ".to_string(),
+            String::new(),
+            "production".to_string(),
+            "Production".to_string(),
+            "gpu".to_string(),
+        ];
+
+        assert!(normalize_connection_tags(&mut tags));
+        assert_eq!(tags, vec!["production", "Production", "gpu"]);
+        assert!(!normalize_connection_tags(&mut tags));
+    }
+
+    #[test]
+    fn migrates_legacy_asset_tags_into_connection_tags() {
+        let mut connection: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-legacy-tags",
+            "name": "Legacy Tags",
+            "type": "ssh",
+            "host": "example.com",
+            "tags": [" production ", "Production"],
+            "asset": {
+                "hostname": "node-01",
+                "tags": ["production", " gpu ", "", "gpu"]
+            }
+        }))
+        .expect("legacy tagged connection");
+
+        assert!(migrate_legacy_asset_tags(&mut connection));
+        assert_eq!(connection.tags, vec!["production", "Production", "gpu"]);
+        assert!(!migrate_legacy_asset_tags(&mut connection));
+
+        let encoded = serde_json::to_value(connection).expect("serialize migrated connection");
+        assert_eq!(
+            encoded["tags"],
+            serde_json::json!(["production", "Production", "gpu"])
+        );
+        assert!(encoded["asset"].get("tags").is_none());
+        assert_eq!(encoded["asset"]["hostname"], "node-01");
+    }
+
+    #[test]
+    fn legacy_asset_tag_migration_handles_empty_and_missing_assets() {
+        let mut empty_legacy: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-empty-legacy",
+            "name": "Empty Legacy",
+            "type": "local_terminal",
+            "shell_path": "powershell.exe",
+            "asset": { "tags": [] }
+        }))
+        .expect("empty legacy tags");
+        assert!(migrate_legacy_asset_tags(&mut empty_legacy));
+        assert!(empty_legacy.tags.is_empty());
+
+        let mut no_asset: SavedConnection = serde_json::from_value(serde_json::json!({
+            "id": "conn-no-asset",
+            "name": "No Asset",
+            "type": "local_terminal",
+            "shell_path": "powershell.exe"
+        }))
+        .expect("connection without asset");
+        assert!(!migrate_legacy_asset_tags(&mut no_asset));
     }
 
     #[test]
@@ -2145,7 +2377,6 @@ mod tests {
                         "purpose": "data"
                     }
                 ],
-                "tags": ["training", "production"],
                 "notes": "Static asset metadata",
                 "updated_at": "2026-08-03T12:00:00.000Z"
             }

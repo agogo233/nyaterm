@@ -251,6 +251,110 @@ mod tests {
     }
 
     #[test]
+    fn windterm_unreadable_auto_login_keeps_session_and_top_level_key() {
+        let crypto = derive_windterm_crypto("fingerprint-1", "master-secret");
+        let wrong_crypto = derive_windterm_crypto("different-fingerprint", "different-secret");
+        let encrypted = encrypt_windterm_auto_login_for_test(
+            r#"{"Password":"stale","PasswordEnabled":true,"session.user":"stale-user"}"#,
+            &wrong_crypto,
+        );
+        let entry = serde_json::json!({ "session.autoLogin": encrypted });
+        let error = parse_windterm_auto_login(&entry, Some(&crypto)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Failed to decrypt WindTerm autoLogin data")
+        );
+
+        let root = importer_test_dir("windterm-unreadable-auto-login-key-fallback");
+        std::fs::create_dir_all(&root).expect("create test dir");
+        let key_path = root.join("id_ed25519");
+        std::fs::write(&key_path, "private key material").expect("write key");
+        let escaped_key_path =
+            serde_json::to_string(&key_path.to_string_lossy()).expect("escape key path");
+        let content = format!(
+            r#"
+[
+  {{
+    "session.protocol": "SSH",
+    "session.target": "fallback@example.com",
+    "session.label": "Stale credentials",
+    "session.autoLogin": "{encrypted}",
+    "ssh.identityFilePath.windows": {escaped_key_path}
+  }}
+]
+"#
+        );
+
+        let prepared = parse_windterm_content_with_crypto(&content, Some(&crypto), None)
+            .expect("unreadable auto-login must not block session import");
+
+        assert_eq!(prepared.connections.len(), 1);
+        assert_eq!(prepared.ssh_keys.len(), 1);
+        assert!(matches!(
+            &prepared.connections[0].config,
+            ConnectionType::Ssh { host, username, .. }
+                if host == "example.com" && username == "fallback"
+        ));
+        let auth = prepared.connections[0].auth.as_ref().expect("auth");
+        assert_eq!(auth.mode, "key");
+        assert_eq!(auth.key_id, Some(prepared.ssh_keys[0].id.clone()));
+
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn windterm_mixed_readable_and_unreadable_auto_login_imports_all_sessions() {
+        let crypto = derive_windterm_crypto("fingerprint-1", "master-secret");
+        let wrong_crypto = derive_windterm_crypto("different-fingerprint", "different-secret");
+        let unreadable = encrypt_windterm_auto_login_for_test(
+            r#"{"Password":"stale","PasswordEnabled":true}"#,
+            &wrong_crypto,
+        );
+        let readable = encrypt_windterm_auto_login_for_test(
+            r#"{"Password":"secret","PasswordEnabled":true,"session.user":"saved-user"}"#,
+            &crypto,
+        );
+        let content = format!(
+            r#"
+[
+  {{
+    "session.protocol": "SSH",
+    "session.target": "fallback@bad.example.com",
+    "session.label": "Bad saved credentials",
+    "session.autoLogin": "{unreadable}"
+  }},
+  {{
+    "session.protocol": "SSH",
+    "session.target": "target-user@good.example.com",
+    "session.label": "Good saved credentials",
+    "session.autoLogin": "{readable}"
+  }}
+]
+"#
+        );
+
+        let prepared = parse_windterm_content_with_crypto(&content, Some(&crypto), None)
+            .expect("one unreadable credential must not abort the batch");
+
+        assert_eq!(prepared.connections.len(), 2);
+        assert!(matches!(
+            &prepared.connections[0].config,
+            ConnectionType::Ssh { host, username, .. }
+                if host == "bad.example.com" && username == "fallback"
+        ));
+        assert_eq!(prepared.connections[0].auth.as_ref().expect("auth").mode, "none");
+        assert!(matches!(
+            &prepared.connections[1].config,
+            ConnectionType::Ssh { host, username, .. }
+                if host == "good.example.com" && username == "saved-user"
+        ));
+        let good_auth = prepared.connections[1].auth.as_ref().expect("auth");
+        assert_eq!(good_auth.mode, "password");
+        assert_eq!(good_auth.password.as_deref(), Some("test-encrypted:secret"));
+    }
+
+    #[test]
     fn windterm_requires_master_password_when_enabled() {
         let root = importer_test_dir("windterm-master-password-required");
         let terminal = root.join("terminal");
@@ -585,8 +689,10 @@ mod tests {
             .as_ref()
             .expect("saved password auth");
         assert_eq!(saved_password_auth.mode, "password");
-        assert!(saved_password_auth.password_id.is_some());
+        assert!(saved_password_auth.account_id.is_some());
+        assert!(saved_password_auth.password_id.is_none());
         assert!(saved_password_auth.password.is_none());
+        assert!(prepared.passwords[0].username.is_empty());
 
         let key_auth = prepared.connections[2].auth.as_ref().expect("key auth");
         assert_eq!(key_auth.mode, "key");
@@ -602,6 +708,54 @@ mod tests {
                 ..
             } if shell_path == "pwsh.exe" && shell_args == "-NoLogo"
         ));
+    }
+
+    #[test]
+    fn nyaterm_json_imports_and_normalizes_connection_tags() {
+        let json = r#"
+{
+  "version": 1,
+  "sessions": [
+    {
+      "type": "ssh",
+      "name": "Production Server",
+      "host": "example.com",
+      "tags": [" production ", "", "production", "Production", "gpu", "gpu"]
+    }
+  ]
+}
+"#;
+
+        let prepared = parse_nyaterm_json_content(json).expect("parse tagged connection");
+
+        assert_eq!(
+            prepared.connections[0].tags,
+            vec![
+                "production".to_string(),
+                "Production".to_string(),
+                "gpu".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn nyaterm_json_imports_legacy_connections_without_tags() {
+        let json = r#"
+{
+  "version": 1,
+  "sessions": [
+    {
+      "type": "ssh",
+      "name": "Legacy Server",
+      "host": "legacy.example.com"
+    }
+  ]
+}
+"#;
+
+        let prepared = parse_nyaterm_json_content(json).expect("parse legacy connection");
+
+        assert!(prepared.connections[0].tags.is_empty());
     }
 
     #[test]
@@ -986,6 +1140,69 @@ mod tests {
 
         let password_auth = prepared.connections[1].auth.as_ref().expect("password auth");
         assert_eq!(password_auth.mode, "password");
-        assert!(password_auth.password_id.is_some());
+        assert!(password_auth.account_id.is_some());
+        assert!(password_auth.password_id.is_none());
+        assert!(prepared.passwords.iter().any(|entry| entry.username == "root"));
+        assert!(prepared
+            .passwords
+            .iter()
+            .any(|entry| entry.username == "deploy"));
+    }
+
+    #[test]
+    fn termius_identity_password_keeps_host_username() {
+        crate::utils::crypto::set_master_password(None);
+
+        let store = TermiusRawStore {
+            ssh_configs: Vec::new(),
+            groups: Vec::new(),
+            ssh_keys: Vec::new(),
+            identities: vec![TermiusRawIdentity {
+                id: "identity-1".to_string(),
+                local_id: Some("identity-1".to_string()),
+                label: Some("Deploy".to_string()),
+                username: Some("deploy".to_string()),
+                password: Some("identity-secret".to_string()),
+                ssh_key_id: None,
+                updated_at: Some("2024-01-01T00:00:00".to_string()),
+            }],
+            hosts: vec![TermiusRawHost {
+                id: "host-1".to_string(),
+                local_id: Some("host-1".to_string()),
+                label: Some("Production".to_string()),
+                address: Some("prod.example.com".to_string()),
+                username: Some("root".to_string()),
+                password: None,
+                ssh_config_id: None,
+                identity_id: Some("identity-1".to_string()),
+                group_id: None,
+                port: None,
+                updated_at: Some("2024-01-01T00:00:00".to_string()),
+            }],
+        };
+
+        let prepared = prepare_termius_import(store).expect("prepare termius import");
+        let connection = &prepared.connections[0];
+        let ConnectionType::Ssh { username, .. } = &connection.config else {
+            panic!("expected SSH connection");
+        };
+        let account_id = connection
+            .auth
+            .as_ref()
+            .and_then(|auth| auth.account_id.as_deref())
+            .expect("account reference");
+        let account = prepared
+            .passwords
+            .iter()
+            .find(|entry| entry.id == account_id)
+            .expect("referenced account");
+
+        assert_eq!(username, "root");
+        assert_eq!(account.username, "root");
+        assert_eq!(
+            crate::utils::crypto::decrypt(account.password.as_deref().expect("password"))
+                .expect("decrypt password"),
+            "identity-secret"
+        );
     }
 }
