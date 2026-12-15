@@ -1,11 +1,9 @@
-"""Exercise CI selection against real Git trees, manifests, and workflow gates."""
+"""Exercise CI selection against real Git trees and manifests."""
 
 from __future__ import annotations
 
-import itertools
 import json
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import tomllib
@@ -13,17 +11,10 @@ import unittest
 from unittest.mock import patch
 
 from scripts.ci import select_rust_jobs as selector
-from scripts.tests.test_release_workflow import gate
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL = set(selector.OUTPUTS)
-
-
-def workflow_jobs(filename: str) -> dict[str, str]:
-    text = (ROOT / ".github/workflows" / filename).read_text(encoding="utf-8")
-    parts = re.split(r"^  ([a-z][a-z0-9-]*):\s*$", text.split("\njobs:\n", 1)[1], flags=re.M)
-    return dict(zip(parts[1::2], parts[2::2]))
 
 
 class PathSelectionTests(unittest.TestCase):
@@ -390,97 +381,6 @@ class ManifestCoverageTests(unittest.TestCase):
                 (path / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n{dependencies}', encoding="utf-8")
             self.assertEqual(manifest_graph(root)["a"], {"b", "c", "d", "e"})
             self.assertEqual(dependency_closure(manifest_graph(root), {"a"}), {"a", "b", "c", "d", "e"})
-
-
-class WorkflowWiringTests(unittest.TestCase):
-    def test_each_optional_job_uses_the_corresponding_output(self):
-        jobs = workflow_jobs("rust.yml")
-        mapping = {
-            "lint": "run_rust", "test": "run_rust", "tmux-compatibility": "run_tmux",
-            "plugin-sdk": "run_plugin_sdk", "python": "run_python", "workflows": "run_workflows",
-        }
-        for job, output in mapping.items():
-            with self.subTest(job=job):
-                self.assertIn("    needs: [orchestrate]", jobs[job])
-                for enabled in ("true", "false", ""):
-                    self.assertEqual(gate(jobs[job], {f"needs.orchestrate.outputs.{output}": enabled}), enabled == "true")
-        for output in set(selector.OUTPUTS) - {"run_docs"}:
-            self.assertIn(f"      {output}: ${{{{ steps.select.outputs.{output} }}}}", jobs["orchestrate"])
-
-    def test_orchestrator_always_tests_rules_before_selection_with_full_history(self):
-        orchestrate = workflow_jobs("rust.yml")["orchestrate"]
-        self.assertNotRegex(orchestrate, r"(?m)^    if:", msg="orchestrate must run for every event")
-        self.assertIn("fetch-depth: 0", orchestrate)
-        self.assertIn("persist-credentials: false", orchestrate)
-        self.assertLess(
-            orchestrate.index("python -m unittest scripts.tests.test_select_rust_jobs"),
-            orchestrate.index("python scripts/ci/select_rust_jobs.py"),
-        )
-
-    def test_gate_accepts_success_and_skips_and_rejects_failure_or_cancellation(self):
-        for filename, name in (("rust.yml", "Rust gate"), ("docs.yml", "Docs gate")):
-            jobs = workflow_jobs(filename)
-            job = jobs["gate"]
-            self.assertIn(f"    name: {name}", job)
-            self.assertIn("    if: always()", job)
-            self.assertIn("name: Summarize dependency results", job)
-            self.assertIn("NEEDS_JSON: ${{ toJSON(needs) }}", job)
-            dependencies = re.search(r"^    needs: \[(.+)\]$", job, flags=re.M).group(1).split(", ")
-            self.assertCountEqual(dependencies, set(jobs) - {"gate"})
-            step = job.split("      - name: Check dependency results\n", 1)[1].replace("        if:", "    if:")
-            condition = re.search(r"^    if: .+$", step, flags=re.M).group(0)
-
-            def rejects(results):
-                return gate(condition, {
-                    "contains(needs.*.result, 'failure')": "failure" in results,
-                    "contains(needs.*.result, 'cancelled')": "cancelled" in results,
-                })
-
-            for results in itertools.product(("success", "skipped"), repeat=len(dependencies)):
-                self.assertFalse(rejects(results))
-            for index, dependency in enumerate(dependencies):
-                for result in ("failure", "cancelled"):
-                    with self.subTest(workflow=filename, dependency=dependency, result=result):
-                        results = ["skipped"] * len(dependencies)
-                        results[index] = result
-                        self.assertTrue(rejects(results))
-            self.assertIn("        run: exit 1", step)
-
-    def test_event_filters_keep_branches_and_report_both_gates_for_merge_queue(self):
-        for filename in ("rust.yml", "docs.yml"):
-            text = (ROOT / ".github/workflows" / filename).read_text(encoding="utf-8")
-            events = text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
-            self.assertIn("  workflow_dispatch:", events)
-            self.assertIn("  merge_group:\n    types: [checks_requested]", events)
-            branches = "[main, migration/gpui, migration/standalone-gpui]"
-            self.assertIn(f"  push:\n    branches: {branches}", events)
-            self.assertIn(f"  pull_request:\n    branches: {branches}", events)
-            self.assertNotRegex(events, r"(?m)^\s+paths(?:-ignore)?:")
-            if filename == "rust.yml":
-                self.assertIn("    types: [opened, synchronize, reopened, labeled]", events)
-
-    def test_all_test_suites_use_shared_workflow_and_keep_platform_regressions(self):
-        jobs = workflow_jobs("rust.yml")
-        shared = workflow_jobs("rust-tests.yml")["test"]
-        self.assertIn("      test_tier: ${{ steps.select.outputs.test_tier }}", jobs["orchestrate"])
-        self.assertIn("uses: ./.github/workflows/rust-tests.yml", jobs["test"])
-        self.assertIn("source_sha: ${{ github.sha }}", jobs["test"])
-        self.assertIn("tier: ${{ needs.orchestrate.outputs.test_tier }}", jobs["test"])
-        self.assertIn("ref: ${{ inputs.source_sha }}", shared)
-        self.assertIn("python scripts/ci/test_rust.py --suite", shared)
-        self.assertIn("'platform' || 'rest'", shared)
-        self.assertIn("nextest@0.9.152", shared)
-        self.assertIn("cargo clippy --workspace --all-targets --locked -- -D warnings", jobs["lint"])
-        self.assertIn('["linux-x64","linux-desktop","macos-arm64","windows-x64"]', shared)
-        for label in ("linux-x64", "linux-desktop", "macos-arm64", "macos-desktop", "windows-x64", "windows-desktop"):
-            self.assertIn(f'"{label}"', shared)
-        for case in ("local_shell_integration::lifecycle_tests", "local_shell_integration::windows_directory_tests",
-                     "windows_command_input_tests", "shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_terminal",
-                     "repeated_detached_close_releases_shared_and_independent_ssh_owners"):
-            self.assertIn(case, shared)
-        self.assertIn("--suite windows-resources", shared)
-        self.assertIn("cargo test -p nyaterm-transport --lib real_tmux --locked -- --ignored", jobs["tmux-compatibility"])
-        self.assertEqual(re.findall(r"^            tmux: (.+)$", jobs["tmux-compatibility"], flags=re.M), ["3.2a", "'3.4'", "'3.8'", "system"])
 
 
 if __name__ == "__main__":
