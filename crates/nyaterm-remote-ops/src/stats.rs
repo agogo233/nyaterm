@@ -849,7 +849,7 @@ NR>2 {
 
   emit_netdev strict >"$netoutf";
   has_top=no;
-  while IFS="$(printf "\t")" read -r _nic _state _rx _tx _top; do
+  while IFS="$(printf "\t")" read -r _tag _nic _state _rx _tx _top; do
     if [ "$_top" = "yes" ]; then has_top=yes; break; fi;
   done <"$netoutf";
   if [ "$has_top" = "no" ]; then
@@ -2063,6 +2063,79 @@ printf "%s\n" "$os"
         assert!(SYSINFO_SCRIPT.contains("/sys/class/net/$nic/team"));
         assert!(SYSINFO_SCRIPT.contains("/sys/class/net/$nic\"/lower_*"));
         assert!(SYSINFO_SCRIPT.contains("[ \"$carrier\" != \"1\" ]"));
+    }
+
+    #[test]
+    fn netdev_probe_reads_the_top_column_of_strict_output() {
+        use std::path::PathBuf;
+        use std::process::Command;
+
+        let mut probe = Vec::new();
+        for line in SYSINFO_SCRIPT.lines() {
+            if probe.is_empty() {
+                if line.contains("while IFS=") && line.contains("read -r") && line.contains("_top")
+                {
+                    probe.push(line);
+                }
+                continue;
+            }
+            probe.push(line);
+            if line.contains("done <\"$netoutf\";") {
+                break;
+            }
+        }
+        assert!(
+            !probe.is_empty(),
+            "stats script must contain the top-level probe loop"
+        );
+        let probe = probe.join("\n");
+
+        let shell = std::env::var_os("NYATERM_TEST_SH")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                if cfg!(windows) {
+                    let output = Command::new("git").arg("--exec-path").output().unwrap();
+                    assert!(output.status.success());
+                    PathBuf::from(String::from_utf8(output.stdout).unwrap().trim())
+                        .ancestors()
+                        .nth(3)
+                        .unwrap()
+                        .join("usr/bin/sh.exe")
+                } else {
+                    PathBuf::from("sh")
+                }
+            });
+
+        for (index, (fixture, expected)) in [
+            ("NETDEV\teth0\tup\t1\t2\tyes\n", "yes"),
+            ("NETDEV\tbond0\tup\t1\t2\tno\n", "no"),
+            (
+                "NETDEV\tbond0\tup\t1\t2\tno\nNETDEV\teth0\tup\t3\t4\tyes\n",
+                "yes",
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let path = std::env::temp_dir().join(format!(
+                "nyaterm-netdev-probe-{}-{index}",
+                std::process::id()
+            ));
+            std::fs::write(&path, fixture).unwrap();
+            let netoutf = path.to_string_lossy().replace('\\', "/");
+            let script = format!(
+                "netoutf='{netoutf}'; has_top=no;\n{probe}\nprintf '%s\\n' \"$has_top\";\n",
+            );
+            let output = Command::new(&shell).arg("-c").arg(&script).output();
+            let _ = std::fs::remove_file(&path);
+            let output = output.unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), expected);
+        }
     }
 
     #[test]
