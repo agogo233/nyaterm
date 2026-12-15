@@ -15,16 +15,18 @@ pub(in crate::features) enum TranslationProvider {
     Baidu,
     Ali,
     Youdao,
+    Mtranserver,
 }
 
 impl TranslationProvider {
-    pub(in crate::features) const ALL: [Self; 6] = [
+    pub(in crate::features) const ALL: [Self; 7] = [
         Self::Google,
         Self::Microsoft,
         Self::Deepl,
         Self::Baidu,
         Self::Ali,
         Self::Youdao,
+        Self::Mtranserver,
     ];
 
     pub(in crate::features) fn id(self) -> &'static str {
@@ -35,6 +37,7 @@ impl TranslationProvider {
             Self::Baidu => "baidu",
             Self::Ali => "ali",
             Self::Youdao => "youdao",
+            Self::Mtranserver => "mtranserver",
         }
     }
 
@@ -46,6 +49,7 @@ impl TranslationProvider {
             Self::Baidu => "translation.baidu",
             Self::Ali => "translation.ali",
             Self::Youdao => "translation.youdao",
+            Self::Mtranserver => "translation.mtranserver",
         }
     }
 
@@ -57,6 +61,7 @@ impl TranslationProvider {
             Self::Baidu => "百",
             Self::Ali => "阿",
             Self::Youdao => "有",
+            Self::Mtranserver => "MT",
         }
     }
 
@@ -75,6 +80,10 @@ impl TranslationProvider {
             Self::Youdao => &[
                 TranslateInputField::YoudaoAppId,
                 TranslateInputField::YoudaoAppKey,
+            ],
+            Self::Mtranserver => &[
+                TranslateInputField::MtranserverUrl,
+                TranslateInputField::MtranserverApiKey,
             ],
         }
     }
@@ -96,12 +105,19 @@ impl TranslationProvider {
                 &settings.youdao_app_id,
                 settings.youdao_app_key.expose_secret(),
             ),
+            Self::Mtranserver => (
+                &settings.mtranserver_url,
+                settings.mtranserver_api_key.expose_secret(),
+            ),
         }
     }
 
     fn configured(self, settings: &TranslationSettings) -> bool {
         let (id, key) = self.credentials(settings);
-        !self.requires_credentials()
+        // MTranServer is self-hosted: the server URL is required, its API key
+        // is optional.
+        (self == Self::Mtranserver && !id.trim().is_empty())
+            || !self.requires_credentials()
             || (!key.trim().is_empty() && (self == Self::Deepl || !id.trim().is_empty()))
     }
 }
@@ -144,8 +160,8 @@ pub(in crate::features::translation) struct TranslationTestToken {
 pub(super) struct TranslationSettingsState {
     open: bool,
     expanded: Option<TranslationProvider>,
-    tests: [TranslationTestStatus; 6],
-    revisions: [u64; 6],
+    tests: [TranslationTestStatus; 7],
+    revisions: [u64; 7],
     next_request: u64,
     // Retained across invalidation/closing until the worker settles, so edits
     // cannot admit an unbounded succession of concurrent HTTP requests.
@@ -167,7 +183,7 @@ impl TranslationSettingsState {
 }
 
 impl TranslationFeatureState {
-    pub(in crate::features) fn settings_input_values(&self) -> [(TranslateInputField, String); 7] {
+    pub(in crate::features) fn settings_input_values(&self) -> [(TranslateInputField, String); 9] {
         let settings = &self.settings;
         let secret_draft = &self.secret_draft;
         [
@@ -195,6 +211,14 @@ impl TranslationFeatureState {
             (
                 TranslateInputField::YoudaoAppKey,
                 secret_draft.youdao_app_key.expose_secret().to_owned(),
+            ),
+            (
+                TranslateInputField::MtranserverUrl,
+                settings.mtranserver_url.clone(),
+            ),
+            (
+                TranslateInputField::MtranserverApiKey,
+                secret_draft.mtranserver_api_key.expose_secret().to_owned(),
             ),
         ]
     }
@@ -243,6 +267,10 @@ impl TranslationFeatureState {
                                 }
                                 TranslateInputField::YoudaoAppKey => {
                                     self.secret_draft.youdao_app_key != draft.youdao_app_key
+                                }
+                                TranslateInputField::MtranserverApiKey => {
+                                    self.secret_draft.mtranserver_api_key
+                                        != draft.mtranserver_api_key
                                 }
                                 _ => false,
                             })

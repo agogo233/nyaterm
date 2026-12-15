@@ -179,6 +179,9 @@ impl TranslationFeatureState {
         if !self.secret_draft.youdao_app_key.is_empty() {
             next.youdao_app_key = self.secret_draft.youdao_app_key.clone();
         }
+        if !self.secret_draft.mtranserver_api_key.is_empty() {
+            next.mtranserver_api_key = self.secret_draft.mtranserver_api_key.clone();
+        }
         next
     }
 
@@ -300,6 +303,13 @@ impl TranslationFeatureState {
                 self.settings.youdao_app_key.expose_secret_mut().clear();
                 self.secret_draft.youdao_app_key.expose_secret_mut().clear();
             }
+            "mtranserver" => {
+                self.settings.mtranserver_api_key.expose_secret_mut().clear();
+                self.secret_draft
+                    .mtranserver_api_key
+                    .expose_secret_mut()
+                    .clear();
+            }
             _ => {}
         }
         self.status = t!("settings.translationSecretCleared", provider = provider).to_string();
@@ -335,6 +345,10 @@ impl TranslationFeatureState {
             TranslateInputField::YoudaoAppId => &mut self.settings.youdao_app_id,
             TranslateInputField::YoudaoAppKey => {
                 self.secret_draft.youdao_app_key.expose_secret_mut()
+            }
+            TranslateInputField::MtranserverUrl => &mut self.settings.mtranserver_url,
+            TranslateInputField::MtranserverApiKey => {
+                self.secret_draft.mtranserver_api_key.expose_secret_mut()
             }
         }
     }

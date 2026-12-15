@@ -3850,6 +3850,7 @@
     "altAsMeta": "Utiliser Option comme Meta/Alt",
     "altAsMetaDesc": "Sur macOS, Option envoie des séquences ESC au lieu de caractères spéciaux. Sans protocole clavier Kitty, Option+←/→ déplace par mot.",
     "apiKey": "Clé API",
+    "apiKeyOptional": "Clé API (facultative)",
     "appId": "ID d'application",
     "appKey": "Clé d'application",
     "appVersionLabel": "Version de l'application",
@@ -4464,6 +4465,7 @@
     "selectIcon": "Sélectionner une icône",
     "selectKeyFile": "Sélectionner le fichier de clé…",
     "selectKeyFileTitle": "Sélectionner le fichier de clé",
+    "serverUrl": "URL du serveur",
     "sessionLock": "Verrouillage de session",
     "sessionSecurity": "Sécurité de session",
     "shortcutCategories": {
@@ -5359,6 +5361,7 @@
     "google": "Google",
     "loading": "Traduction en cours…",
     "microsoft": "Microsoft",
+    "mtranserver": "MTranServer",
     "provider": "Fournisseur",
     "sourceText": "Source",
     "title": "Traduire",

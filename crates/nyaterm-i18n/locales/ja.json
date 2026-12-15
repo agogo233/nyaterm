@@ -3850,6 +3850,7 @@
     "altAsMeta": "Option を Meta/Alt として使用",
     "altAsMetaDesc": "macOS の Option キーで特殊文字の代わりに ESC シーケンスを送信します。Kitty キーボード報告が無効な場合、Option+←/→ で単語移動します。",
     "apiKey": "API キー",
+    "apiKeyOptional": "API キー（オプション）",
     "appId": "アプリ ID",
     "appKey": "アプリキー",
     "appVersionLabel": "アプリバージョン",
@@ -4464,6 +4465,7 @@
     "selectIcon": "アイコンを選択",
     "selectKeyFile": "鍵ファイルを選択…",
     "selectKeyFileTitle": "鍵ファイルを選択",
+    "serverUrl": "サーバー URL",
     "sessionLock": "セッションロック",
     "sessionSecurity": "セッションセキュリティ",
     "shortcutCategories": {
@@ -5359,6 +5361,7 @@
     "google": "Google",
     "loading": "翻訳中…",
     "microsoft": "Microsoft",
+    "mtranserver": "MTranServer",
     "provider": "プロバイダー",
     "sourceText": "原文",
     "title": "翻訳",

@@ -254,12 +254,14 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
         "translation-provider-baidu",
         "translation-provider-ali",
         "translation-provider-youdao",
+        "translation-provider-mtranserver",
     ];
     for id in [
         "translation-editor-deepl",
         "translation-editor-baidu",
         "translation-editor-ali",
         "translation-editor-youdao",
+        "translation-editor-mtranserver",
     ] {
         assert!(vcx.debug_bounds(id).is_none());
     }
@@ -323,6 +325,7 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
             "translation-expand-deepl",
             "translation-expand-ali",
             "translation-expand-youdao",
+            "translation-expand-mtranserver",
         ] {
             let bounds = vcx.debug_bounds(id).unwrap();
             assert!(

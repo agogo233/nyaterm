@@ -698,6 +698,7 @@ impl NyaTermApp {
                     "baidu" => "translation.baidu",
                     "ali" => "translation.ali",
                     "youdao" => "translation.youdao",
+                    "mtranserver" => "translation.mtranserver",
                     _ => "translation.provider",
                 })
                 .to_string();

@@ -228,7 +228,7 @@ impl AiInputField {
 
 impl TranslateInputField {
     /// Every variant, so a text-input id can be mapped back to its field.
-    pub(crate) const ALL: [Self; 9] = [
+    pub(crate) const ALL: [Self; 11] = [
         Self::TargetLanguage,
         Self::Text,
         Self::DeeplApiKey,
@@ -238,6 +238,8 @@ impl TranslateInputField {
         Self::AliAppKey,
         Self::YoudaoAppId,
         Self::YoudaoAppKey,
+        Self::MtranserverUrl,
+        Self::MtranserverApiKey,
     ];
 
     /// The stable part of this field's text-input id.
@@ -252,6 +254,8 @@ impl TranslateInputField {
             Self::AliAppKey => "ali-app-key",
             Self::YoudaoAppId => "youdao-app-id",
             Self::YoudaoAppKey => "youdao-app-key",
+            Self::MtranserverUrl => "mtranserver-url",
+            Self::MtranserverApiKey => "mtranserver-api-key",
         }
     }
 
@@ -324,6 +328,8 @@ pub(crate) enum TranslateInputField {
     AliAppKey,
     YoudaoAppId,
     YoudaoAppKey,
+    MtranserverUrl,
+    MtranserverApiKey,
 }
 
 impl TranslateInputField {
@@ -337,6 +343,8 @@ impl TranslateInputField {
                 | Self::AliAppKey
                 | Self::YoudaoAppId
                 | Self::YoudaoAppKey
+                | Self::MtranserverUrl
+                | Self::MtranserverApiKey
         )
     }
 }
@@ -366,6 +374,7 @@ pub(crate) struct TranslationSecretDraft {
     pub(crate) baidu_app_key: nyaterm_core::SecretString,
     pub(crate) ali_app_key: nyaterm_core::SecretString,
     pub(crate) youdao_app_key: nyaterm_core::SecretString,
+    pub(crate) mtranserver_api_key: nyaterm_core::SecretString,
 }
 
 impl std::fmt::Debug for CloudSyncSecretDraft {

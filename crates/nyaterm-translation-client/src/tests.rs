@@ -96,6 +96,8 @@ fn settings() -> TranslationSettings {
         ali_app_key: "fixture-key".into(),
         youdao_app_id: "fixture-app".into(),
         youdao_app_key: "fixture-key".into(),
+        mtranserver_url: "http://127.0.0.1:8989".into(),
+        mtranserver_api_key: "fixture-key".into(),
         ..Default::default()
     }
 }
@@ -195,6 +197,7 @@ fn commercial_provider_dispatch_preserves_authentication_and_signed_forms() {
             "youdao",
             r#"{"errorCode":"0","translation":["译文"],"l":"en2zh-CHS"}"#,
         ),
+        ("mtranserver", r#"{"result":"译文"}"#),
     ] {
         let (endpoints, worker) = serve(vec![(200, body)]);
         let result = translate_using(provider, "hello", "zh", &settings(), &endpoints).unwrap();
@@ -232,6 +235,17 @@ fn commercial_provider_dispatch_preserves_authentication_and_signed_forms() {
                 assert!(request.headers["authorization"].starts_with("ACS3-HMAC-SHA256"));
                 assert_eq!(request.headers["x-acs-action"], "TranslateGeneral");
             }
+            "mtranserver" => {
+                assert_eq!(
+                    request.headers.get("authorization").unwrap(),
+                    "Bearer fixture-key"
+                );
+                let sent: serde_json::Value =
+                    serde_json::from_str(&request.body).expect("mtranserver JSON body");
+                assert_eq!(sent["from"], "auto");
+                assert_eq!(sent["to"], "zh-Hans");
+                assert_eq!(sent["text"], "hello");
+            }
             _ => unreachable!(),
         }
     }
@@ -261,7 +275,7 @@ fn invalid_input_and_missing_credentials_fail_before_network_io() {
             .unwrap_err()
             .contains("unsupported")
     );
-    for provider in ["deepl", "baidu", "ali", "youdao"] {
+    for provider in ["deepl", "baidu", "ali", "youdao", "mtranserver"] {
         assert!(
             translate_using(
                 provider,

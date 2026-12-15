@@ -276,6 +276,10 @@ impl SettingsPanel {
                 .map(|field| {
                     let label = if *field == TranslateInputField::DeeplApiKey {
                         "settings.apiKey"
+                    } else if *field == TranslateInputField::MtranserverUrl {
+                        "settings.serverUrl"
+                    } else if *field == TranslateInputField::MtranserverApiKey {
+                        "settings.apiKeyOptional"
                     } else if field.is_secret() {
                         "settings.appKey"
                     } else {

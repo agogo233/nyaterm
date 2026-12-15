@@ -33,6 +33,10 @@ pub struct TranslationSettings {
     pub youdao_app_id: String,
     #[serde(default)]
     pub youdao_app_key: SecretString,
+    #[serde(default)]
+    pub mtranserver_url: String,
+    #[serde(default)]
+    pub mtranserver_api_key: SecretString,
 }
 
 impl Default for TranslationSettings {
@@ -46,6 +50,8 @@ impl Default for TranslationSettings {
             ali_app_key: SecretString::default(),
             youdao_app_id: String::new(),
             youdao_app_key: SecretString::default(),
+            mtranserver_url: String::new(),
+            mtranserver_api_key: SecretString::default(),
         }
     }
 }
@@ -62,6 +68,8 @@ impl std::fmt::Debug for TranslationSettings {
             .field("ali_app_key", &"<redacted>")
             .field("youdao_app_id", &self.youdao_app_id)
             .field("youdao_app_key", &"<redacted>")
+            .field("mtranserver_url", &self.mtranserver_url)
+            .field("mtranserver_api_key", &"<redacted>")
             .finish()
     }
 }
@@ -198,6 +206,15 @@ pub fn youdao_translate_lang(lang: &str) -> &str {
         "ru" => "ru",
         "it" => "it",
         "" => "zh-CHS",
+        value => value,
+    }
+}
+
+pub fn mtranserver_translate_lang(lang: &str) -> &str {
+    match lang.trim() {
+        "zh-CN" | "zh_CN" | "zh" | "zh-Hans" | "zh_Hans" | "zh-hans" | "zh-cn" => "zh-Hans",
+        "zh-TW" | "zh_TW" | "zh-Hant" | "zh_Hant" | "zh-hant" | "zh-tw" => "zh-Hant",
+        "" => "zh-Hans",
         value => value,
     }
 }
@@ -420,6 +437,28 @@ pub fn parse_youdao_translate_response(
     })
 }
 
+pub fn parse_mtranserver_response(
+    original: &str,
+    body: &str,
+) -> Result<TranslateResult, TranslationError> {
+    let value: serde_json::Value = serde_json::from_str(body)
+        .map_err(|error| TranslationError::InvalidJson(error.to_string()))?;
+    let translated = value
+        .get("result")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    if translated.trim().is_empty() {
+        return Err(TranslationError::EmptyResult("MTranServer".to_string()));
+    }
+    Ok(TranslateResult {
+        original: original.to_string(),
+        translated,
+        detected_language: "auto".to_string(),
+        provider: "mtranserver".to_string(),
+    })
+}
+
 pub fn ali_translate_body(text: &str, target_language: &str) -> String {
     format!(
         "FormatType=text&SourceLanguage=auto&TargetLanguage={}&SourceText={}&Scene=general",
@@ -525,6 +564,7 @@ pub fn translation_settings_has_secret(settings: &TranslationSettings) -> bool {
         &settings.baidu_app_key,
         &settings.ali_app_key,
         &settings.youdao_app_key,
+        &settings.mtranserver_api_key,
     ]
     .iter()
     .any(|value| {
@@ -541,6 +581,8 @@ pub fn merge_masked_translation_settings(
     next.baidu_app_key = merge_masked_secret(&current.baidu_app_key, next.baidu_app_key);
     next.ali_app_key = merge_masked_secret(&current.ali_app_key, next.ali_app_key);
     next.youdao_app_key = merge_masked_secret(&current.youdao_app_key, next.youdao_app_key);
+    next.mtranserver_api_key =
+        merge_masked_secret(&current.mtranserver_api_key, next.mtranserver_api_key);
     next
 }
 

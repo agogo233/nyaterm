@@ -3850,6 +3850,7 @@
     "altAsMeta": "Use Option as Meta/Alt",
     "altAsMetaDesc": "On macOS, Option sends ESC sequences instead of special characters. Without Kitty keyboard reporting, Option+←/→ moves by word.",
     "apiKey": "API Key",
+    "apiKeyOptional": "API Key (optional)",
     "appId": "App ID",
     "appKey": "App Key",
     "appVersionLabel": "App Version",
@@ -4464,6 +4465,7 @@
     "selectIcon": "Select Icon",
     "selectKeyFile": "Select key file…",
     "selectKeyFileTitle": "Select Key File",
+    "serverUrl": "Server URL",
     "sessionLock": "Session Lock",
     "sessionSecurity": "Session Security",
     "shortcutCategories": {
@@ -5359,6 +5361,7 @@
     "google": "Google",
     "loading": "Translating…",
     "microsoft": "Microsoft",
+    "mtranserver": "MTranServer",
     "provider": "Provider",
     "sourceText": "Source",
     "title": "Translate",

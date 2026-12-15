@@ -117,6 +117,9 @@ pub(super) fn available_translation_providers(
     if !settings.youdao_app_id.trim().is_empty() && !settings.youdao_app_key.trim().is_empty() {
         providers.push(("youdao".to_string(), "Youdao".to_string()));
     }
+    if !settings.mtranserver_url.trim().is_empty() {
+        providers.push(("mtranserver".to_string(), "MTranServer".to_string()));
+    }
     providers
 }
 

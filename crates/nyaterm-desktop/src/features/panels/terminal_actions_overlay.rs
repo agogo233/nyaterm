@@ -233,6 +233,9 @@ impl NyaTermApp {
                                                     "baidu" => t!("translation.baidu"),
                                                     "ali" => t!("translation.ali"),
                                                     "youdao" => t!("translation.youdao"),
+                                                    "mtranserver" => {
+                                                        t!("translation.mtranserver")
+                                                    }
                                                     _ => Cow::Borrowed(provider.as_str()),
                                                 }
                                                 .to_string();

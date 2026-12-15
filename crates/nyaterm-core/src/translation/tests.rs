@@ -4,8 +4,9 @@ use super::{
     TranslationError, TranslationSettings, ali_signature, ali_translate_body, ali_translate_lang,
     baidu_translate_lang, baidu_translate_signature, deepl_translate_lang, format_ali_timestamp,
     google_translate_lang, merge_masked_translation_settings, microsoft_translate_lang,
-    parse_ali_translate_response, parse_baidu_translate_response, parse_deepl_translate_response,
-    parse_google_translate_response, parse_microsoft_translate_response,
+    mtranserver_translate_lang, parse_ali_translate_response, parse_baidu_translate_response,
+    parse_deepl_translate_response, parse_google_translate_response,
+    parse_microsoft_translate_response, parse_mtranserver_response,
     parse_youdao_translate_response, youdao_translate_lang, youdao_truncate_for_sign,
 };
 
@@ -17,6 +18,7 @@ fn settings_debug_output_redacts_provider_keys() {
         baidu_app_key: secret.to_string().into(),
         ali_app_key: secret.to_string().into(),
         youdao_app_key: secret.to_string().into(),
+        mtranserver_api_key: secret.to_string().into(),
         ..TranslationSettings::default()
     };
     let output = format!("{settings:?}");
@@ -36,6 +38,10 @@ fn maps_google_language_codes_like_legacy() {
     assert_eq!(baidu_translate_lang("ja"), "jp");
     assert_eq!(ali_translate_lang("zh-TW"), "zh-tw");
     assert_eq!(youdao_translate_lang("zh"), "zh-CHS");
+    assert_eq!(mtranserver_translate_lang("zh-CN"), "zh-Hans");
+    assert_eq!(mtranserver_translate_lang("zh-TW"), "zh-Hant");
+    assert_eq!(mtranserver_translate_lang("zh-cn"), "zh-Hans");
+    assert_eq!(mtranserver_translate_lang("en"), "en");
 }
 
 #[test]
@@ -160,4 +166,14 @@ fn merges_masked_translation_secrets() {
     let merged = merge_masked_translation_settings(&current, next);
     assert_eq!(merged.deepl_api_key, "deepl-secret");
     assert_eq!(merged.baidu_app_key, "");
+}
+
+#[test]
+fn parses_mtranserver_response_and_rejects_empty_results() {
+    let parsed = parse_mtranserver_response("hello", r#"{"result":"你好"}"#).expect("mtranserver");
+    assert_eq!(parsed.translated, "你好");
+    assert_eq!(parsed.provider, "mtranserver");
+    assert_eq!(parsed.detected_language, "auto");
+    assert!(parse_mtranserver_response("hello", r#"{"result":""}"#).is_err());
+    assert!(parse_mtranserver_response("hello", "{}").is_err());
 }

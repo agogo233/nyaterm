@@ -8,10 +8,10 @@ use nyaterm_core::translation::{
     TranslateResult, TranslationError, TranslationSettings, ali_signature, ali_translate_body,
     baidu_translate_lang, baidu_translate_signature, deepl_api_base_url, deepl_translate_lang,
     format_ali_timestamp, google_translate_lang, microsoft_translate_lang,
-    normalize_translation_provider, parse_ali_translate_response, parse_baidu_translate_response,
-    parse_deepl_translate_response, parse_google_translate_response,
-    parse_microsoft_translate_response, parse_youdao_translate_response, youdao_translate_lang,
-    youdao_translate_signature,
+    mtranserver_translate_lang, normalize_translation_provider, parse_ali_translate_response,
+    parse_baidu_translate_response, parse_deepl_translate_response, parse_google_translate_response,
+    parse_microsoft_translate_response, parse_mtranserver_response,
+    parse_youdao_translate_response, youdao_translate_lang, youdao_translate_signature,
 };
 use zed_reqwest::StatusCode;
 
@@ -66,6 +66,13 @@ fn translate_using(
             target_language,
             &settings.youdao_app_id,
             &settings.youdao_app_key,
+            endpoints,
+        ),
+        "mtranserver" => translate_mtranserver(
+            text,
+            target_language,
+            &settings.mtranserver_url,
+            &settings.mtranserver_api_key,
             endpoints,
         ),
         other => Err(TranslationError::UnsupportedProvider(other.to_string()).to_string()),
@@ -325,6 +332,42 @@ fn translate_youdao(
         ));
     }
     parse_youdao_translate_response(text, &body).map_err(|error| error.to_string())
+}
+
+fn translate_mtranserver(
+    text: &str,
+    target_language: &str,
+    base_url: &str,
+    api_key: &str,
+    endpoints: &TranslationEndpoints,
+) -> Result<TranslateResult, String> {
+    if base_url.trim().is_empty() {
+        return Err(
+            TranslationError::MissingCredentials("MTranServer".to_string()).to_string(),
+        );
+    }
+    let production = format!("{}/translate", base_url.trim().trim_end_matches('/'));
+    let endpoint = endpoints.url("mtranserver", &production);
+    let client = endpoints.client()?;
+    let mut request = client.post(endpoint).json(&serde_json::json!({
+        "from": "auto",
+        "to": mtranserver_translate_lang(target_language),
+        "text": text,
+    }));
+    if !api_key.trim().is_empty() {
+        request = request.header("Authorization", format!("Bearer {}", api_key.trim()));
+    }
+    let response = request.send().map_err(map_translation_http_error)?;
+    let status = response.status();
+    let body = response.text().map_err(map_translation_http_error)?;
+    if !status.is_success() {
+        return Err(format!(
+            "MTranServer translate returned {}: {}",
+            status_label(status),
+            body.trim()
+        ));
+    }
+    parse_mtranserver_response(text, &body).map_err(|error| error.to_string())
 }
 
 #[derive(Default)]
