@@ -30,6 +30,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Resolve workspace version
         id: version
         shell: bash
