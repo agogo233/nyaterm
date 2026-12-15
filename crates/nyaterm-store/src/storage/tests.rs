@@ -6179,7 +6179,9 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
             "ali_app_id": "ali-id",
             "ali_app_key": "ali-secret",
             "youdao_app_id": "youdao-id",
-            "youdao_app_key": "youdao-secret"
+            "youdao_app_key": "youdao-secret",
+            "mtranserver_url": "http://127.0.0.1:8989",
+            "mtranserver_api_key": "mtranserver-secret"
         },
         "general": {
             "custom_general": "keep"
@@ -6195,6 +6197,8 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
     assert_eq!(loaded.baidu_app_key, "baidu-secret");
     assert_eq!(loaded.ali_app_key, "ali-secret");
     assert_eq!(loaded.youdao_app_key, "youdao-secret");
+    assert_eq!(loaded.mtranserver_url, "http://127.0.0.1:8989");
+    assert_eq!(loaded.mtranserver_api_key, "mtranserver-secret");
 
     let mut update = loaded.clone();
     update.deepl_api_key = nyaterm_core::MASKED_SECRET_VALUE.to_string().into();
@@ -6207,6 +6211,7 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
     assert_eq!(saved.baidu_app_key, "");
     assert_eq!(saved.ali_app_key, "ali-replacement");
     assert_eq!(saved.youdao_app_key, "youdao-secret");
+    assert_eq!(saved.mtranserver_api_key, "mtranserver-secret");
     assert!(store.load_master_key_token().expect("master key").is_some());
 
     let raw = store
@@ -6226,6 +6231,10 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
     assert_ne!(
         raw_translation["youdao_app_key"].as_str(),
         Some("youdao-secret")
+    );
+    assert_ne!(
+        raw_translation["mtranserver_api_key"].as_str(),
+        Some("mtranserver-secret")
     );
     assert_eq!(
         json_path(&raw, &["general", "custom_general"]).and_then(|value| value.as_str()),

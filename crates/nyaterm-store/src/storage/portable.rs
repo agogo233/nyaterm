@@ -800,6 +800,7 @@ impl ConnectionStore {
                         &mut translation.baidu_app_key,
                         &mut translation.ali_app_key,
                         &mut translation.youdao_app_key,
+                        &mut translation.mtranserver_api_key,
                     ] {
                         *secret =
                             encrypt_string_secret(&crypto, master_key_token.as_deref(), secret)?;

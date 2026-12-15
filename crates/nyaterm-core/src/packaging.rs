@@ -2,8 +2,8 @@
 //!
 //! Packagers that own the update channel of a source build (nixpkgs and similar)
 //! declare themselves through `NYATERM_PACKAGE_MANAGER`. The value is baked in
-//! when this crate is compiled, so an ordinary developer build - no variable set
-//! - keeps the in-app updater exactly as before.
+//! when this crate is compiled. This fork always treats updates as externally
+//! managed (see `updates_managed_externally`), regardless of that variable.
 //!
 //! `option_env!` is recorded in rustc's dep-info (`# env-dep:`), which makes
 //! Cargo rebuild this crate when the variable changes, so no build script is

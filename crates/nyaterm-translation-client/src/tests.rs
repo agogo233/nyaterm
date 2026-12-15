@@ -252,6 +252,17 @@ fn commercial_provider_dispatch_preserves_authentication_and_signed_forms() {
 }
 
 #[test]
+fn mtranserver_without_api_key_sends_no_authorization_header() {
+    let (endpoints, worker) = serve(vec![(200, r#"{"result":"译文"}"#)]);
+    let mut no_key = settings();
+    no_key.mtranserver_api_key = String::new().into();
+    let result = translate_using("mtranserver", "hello", "zh", &no_key, &endpoints).unwrap();
+    assert_eq!(result.translated, "译文");
+    let requests = worker.join().unwrap();
+    assert!(requests[0].headers.get("authorization").is_none());
+}
+
+#[test]
 fn rejected_http_status_and_malformed_payload_are_returned_to_the_caller() {
     for (status, body) in [(429, "rate limited"), (200, "malformed")] {
         let (endpoints, worker) = serve(vec![(status, body)]);

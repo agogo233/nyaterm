@@ -382,6 +382,33 @@ mod tests {
     }
 
     #[test]
+    fn mtranserver_test_admission_requires_url_but_not_api_key() {
+        let mut state = editor();
+        assert!(
+            state
+                .begin_connection_test(TranslationProvider::Mtranserver)
+                .is_none()
+        );
+        state.edit_input(TranslateInputField::MtranserverApiKey, "key-only".into());
+        assert!(
+            state
+                .begin_connection_test(TranslationProvider::Mtranserver)
+                .is_none(),
+            "an API key without a server URL is not configured"
+        );
+        state.edit_input(
+            TranslateInputField::MtranserverUrl,
+            "http://127.0.0.1:8989".into(),
+        );
+        let (token, settings) = state
+            .begin_connection_test(TranslationProvider::Mtranserver)
+            .expect("URL alone admits a connection test");
+        assert_eq!(settings.mtranserver_url, "http://127.0.0.1:8989");
+        assert_eq!(settings.mtranserver_api_key.expose_secret(), "key-only");
+        state.finish_connection_test(token, true);
+    }
+
+    #[test]
     fn translation_test_admission_uses_drafts_requires_complete_fields_and_preserves_saved_keys() {
         let mut state = editor();
         assert!(

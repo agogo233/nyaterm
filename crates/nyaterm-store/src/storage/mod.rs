@@ -1923,6 +1923,11 @@ impl ConnectionStore {
             decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.ali_app_key)?;
         settings.youdao_app_key =
             decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.youdao_app_key)?;
+        settings.mtranserver_api_key = decrypt_legacy_plaintext_secret(
+            &crypto,
+            master_key_token,
+            &settings.mtranserver_api_key,
+        )?;
         Ok(())
     }
 
@@ -1945,6 +1950,8 @@ impl ConnectionStore {
             encrypt_string_secret(&crypto, master_key_token, &settings.ali_app_key)?;
         settings.youdao_app_key =
             encrypt_string_secret(&crypto, master_key_token, &settings.youdao_app_key)?;
+        settings.mtranserver_api_key =
+            encrypt_string_secret(&crypto, master_key_token, &settings.mtranserver_api_key)?;
         Ok(settings)
     }
 
@@ -2691,7 +2698,9 @@ fn default_settings_value() -> serde_json::Value {
             "ali_app_id": "",
             "ali_app_key": "",
             "youdao_app_id": "",
-            "youdao_app_key": ""
+            "youdao_app_key": "",
+            "mtranserver_url": "",
+            "mtranserver_api_key": ""
         },
         "security": {
             "use_os_keyring": true,

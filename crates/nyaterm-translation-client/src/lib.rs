@@ -346,7 +346,13 @@ fn translate_mtranserver(
             TranslationError::MissingCredentials("MTranServer".to_string()).to_string(),
         );
     }
-    let production = format!("{}/translate", base_url.trim().trim_end_matches('/'));
+    let base = base_url.trim().trim_end_matches('/');
+    let base = base.strip_suffix("/translate").unwrap_or(base);
+    let base = base.trim_end_matches('/');
+    if !base.contains("://") {
+        return Err("MTranServer URL must include http:// or https://".to_string());
+    }
+    let production = format!("{base}/translate");
     let endpoint = endpoints.url("mtranserver", &production);
     let client = endpoints.client()?;
     let mut request = client.post(endpoint).json(&serde_json::json!({

@@ -249,9 +249,10 @@ pub use translation::{
     ali_signature, ali_translate_body, ali_translate_lang, baidu_translate_lang,
     baidu_translate_signature, deepl_api_base_url, deepl_translate_lang, format_ali_timestamp,
     google_translate_lang, merge_masked_translation_settings, microsoft_translate_lang,
-    normalize_translation_provider, parse_ali_translate_response, parse_baidu_translate_response,
-    parse_deepl_translate_response, parse_google_translate_response,
-    parse_microsoft_translate_response, parse_youdao_translate_response,
+    mtranserver_translate_lang, normalize_translation_provider, parse_ali_translate_response,
+    parse_baidu_translate_response, parse_deepl_translate_response, parse_google_translate_response,
+    parse_microsoft_translate_response, parse_mtranserver_response,
+    parse_youdao_translate_response,
     translation_settings_has_secret, youdao_translate_lang, youdao_translate_signature,
     youdao_truncate_for_sign,
 };
