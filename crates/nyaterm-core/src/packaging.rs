@@ -24,8 +24,12 @@ pub fn external_package_manager() -> Option<&'static str> {
 
 /// True when update checks and update entry points belong to the external
 /// package manager rather than to the application.
+///
+/// This fork ships CI-built portable artifacts and offers no in-app update
+/// channel, so updates are externally managed in every build: the startup
+/// check, the Help-menu entry, and the tray entry all stay hidden.
 pub fn updates_managed_externally() -> bool {
-    external_package_manager().is_some()
+    true
 }
 
 fn normalize(raw: Option<&'static str>) -> Option<&'static str> {
