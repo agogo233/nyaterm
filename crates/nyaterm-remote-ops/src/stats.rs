@@ -848,7 +848,11 @@ NR>2 {
   };
 
   emit_netdev strict >"$netoutf";
-  if [ ! -s "$netoutf" ]; then
+  has_top=no;
+  while IFS="$(printf "\t")" read -r _nic _state _rx _tx _top; do
+    if [ "$_top" = "yes" ]; then has_top=yes; break; fi;
+  done <"$netoutf";
+  if [ "$has_top" = "no" ]; then
     emit_netdev loose >"$netoutf";
   fi;
   cat "$netoutf";
