@@ -13,8 +13,63 @@ use crate::stats::{
     network::{NetworkCounters, NetworkRateSampler},
 };
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::Instant;
 use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, Networks, RefreshKind, System};
+
+const VIRTUAL_NIC_PREFIXES: &[&str] = &[
+    "docker",
+    "veth",
+    "br-",
+    "virbr",
+    "flannel",
+    "cali",
+    "tun",
+    "tap",
+    "vnet",
+    "cni",
+    "zt",
+    "tailscale",
+    "wg",
+    "dummy",
+    "ifb",
+    "sit",
+    "gre",
+    "gretap",
+    "ip6tnl",
+    "vxlan",
+    "geneve",
+    "erspan",
+];
+
+fn is_ignored_nic(name: &str) -> bool {
+    name == "lo"
+        || name == "kube-ipvs0"
+        || VIRTUAL_NIC_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+}
+
+fn is_top_level_nic(base: &Path, name: &str) -> bool {
+    if is_ignored_nic(name) {
+        return false;
+    }
+    let path = base.join(name);
+    if path.join("master").exists() {
+        return false;
+    }
+    if path.join("bridge").is_dir() || path.join("bonding").is_dir() || path.join("team").is_dir() {
+        return true;
+    }
+    if let Ok(entries) = std::fs::read_dir(&path) {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().starts_with("lower_") {
+                return false;
+            }
+        }
+    }
+    true
+}
 
 pub struct LocalStatsCollector {
     system: System,
@@ -117,7 +172,16 @@ impl LocalStatsCollector {
 
         let mut networks = Vec::new();
         let mut counters = BTreeMap::new();
+        let use_sysfs_rules = cfg!(target_os = "linux");
         for (name, data) in self.networks.list() {
+            let top_level = if use_sysfs_rules {
+                is_top_level_nic(Path::new("/sys/class/net"), &name)
+            } else {
+                true
+            };
+            if use_sysfs_rules && is_ignored_nic(&name) {
+                continue;
+            }
             counters.insert(
                 name.clone(),
                 NetworkCounters {
@@ -126,7 +190,7 @@ impl LocalStatsCollector {
                 },
             );
             networks.push(NetworkInfo {
-                top_level: true,
+                top_level,
                 nic: name.clone(),
                 state: "up".to_string(),
                 rx_bytes_per_sec: 0.,
@@ -238,5 +302,57 @@ mod tests {
         assert_eq!(second.cpu.usage_source, CpuUsageSource::Aggregate);
         assert_eq!(second.cpu.per_core.len() as u32, second.cpu.cores);
         assert!(second.system.uptime_sec > 0);
+    }
+
+    #[test]
+    fn local_nic_classification_ignores_virtual_and_derived_interfaces() {
+        use super::{is_ignored_nic, is_top_level_nic};
+
+        for name in [
+            "lo",
+            "docker0",
+            "veth123",
+            "br-abc",
+            "virbr0",
+            "flannel.1",
+            "cali1",
+            "tun0",
+            "tap0",
+            "vnet0",
+            "kube-ipvs0",
+            "cni0",
+            "zt1",
+            "tailscale0",
+            "wg0",
+            "dummy0",
+            "ifb0",
+            "sit0",
+            "gre0",
+            "gretap0",
+            "ip6tnl0",
+            "vxlan0",
+            "geneve0",
+            "erspan0",
+        ] {
+            assert!(is_ignored_nic(name), "{name}");
+        }
+        assert!(!is_ignored_nic("eth0"));
+        assert!(!is_ignored_nic("eth0.100"));
+        assert!(!is_ignored_nic("bond0"));
+
+        let root = std::env::temp_dir().join(format!("nyaterm-local-nic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for name in ["eth0", "eth0.100", "bond0", "eth1"] {
+            std::fs::create_dir_all(root.join(name)).unwrap();
+        }
+        std::fs::write(root.join("eth0.100/master"), b"").unwrap();
+        std::fs::create_dir(root.join("bond0/bonding")).unwrap();
+        std::fs::write(root.join("eth1/lower_eth0"), b"").unwrap();
+        assert!(is_top_level_nic(&root, "eth0"));
+        assert!(!is_top_level_nic(&root, "eth0.100"));
+        assert!(is_top_level_nic(&root, "bond0"));
+        assert!(!is_top_level_nic(&root, "eth1"));
+        assert!(!is_top_level_nic(&root, "lo"));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
