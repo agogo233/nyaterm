@@ -243,8 +243,16 @@ impl QuickCommandEditorState {
     }
 
     pub(crate) fn from_terminal_selection(command: String) -> Self {
+        // Prefill the label from the first non-empty selection line so the
+        // editor opens valid instead of failing its label check.
+        let label = command
+            .lines()
+            .find(|line| !line.trim().is_empty())
+            .map(|line| line.trim().chars().take(60).collect())
+            .unwrap_or_default();
         Self {
             focused_field: QuickCommandEditorField::Command,
+            label,
             command,
             ..Self::blank()
         }

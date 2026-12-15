@@ -1958,6 +1958,7 @@ mod tests {
         let selected = "  printf 'a\\nb'  \n".to_string();
         let editor = QuickCommandEditorState::from_terminal_selection(selected.clone());
         assert_eq!(editor.command, selected);
+        assert_eq!(editor.label, r"printf 'a\nb'");
         assert_eq!(
             editor.focused_field,
             crate::models::QuickCommandEditorField::Command
