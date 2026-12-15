@@ -725,6 +725,7 @@ mod tests {
 
         fn stats(include_eth1: bool) -> RemoteStats {
             let mut networks = vec![NetworkInfo {
+                top_level: true,
                 rate_status: nyaterm_remote_ops::stats::NetworkRateStatus::Available,
                 nic: "eth0".to_string(),
                 state: "up".to_string(),
@@ -733,6 +734,7 @@ mod tests {
             }];
             if include_eth1 {
                 networks.push(NetworkInfo {
+                    top_level: true,
                     rate_status: nyaterm_remote_ops::stats::NetworkRateStatus::Available,
                     nic: "eth1".to_string(),
                     state: "up".to_string(),
@@ -965,6 +967,7 @@ mod tests {
             stats.network_sample_time.sampled_at = Some(now);
             stats.networks = (0..count)
                 .map(|index| NetworkInfo {
+                    top_level: true,
                     nic: format!("eth{index:03}"),
                     state: "up".into(),
                     rx_bytes_per_sec: index as f64,

@@ -694,6 +694,7 @@ mod tests {
             networks: interfaces
                 .iter()
                 .map(|(nic, rx, tx)| NetworkInfo {
+                    top_level: true,
                     rate_status: nyaterm_remote_ops::stats::NetworkRateStatus::Available,
                     nic: nic.to_string(),
                     state: "up".to_string(),

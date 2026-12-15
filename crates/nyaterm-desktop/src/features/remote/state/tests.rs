@@ -528,6 +528,7 @@ fn stats_network_history_is_bounded_isolated_and_cleaned_up() {
     fn stats(rate: f64) -> RemoteStats {
         RemoteStats {
             networks: vec![NetworkInfo {
+                top_level: true,
                 rate_status: nyaterm_remote_ops::stats::NetworkRateStatus::Available,
                 nic: "eth0".to_string(),
                 state: "up".to_string(),

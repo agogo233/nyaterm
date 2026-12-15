@@ -122,6 +122,7 @@ mod tests {
                 interval: Duration::from_secs(3),
             },
             networks: vec![NetworkInfo {
+                top_level: true,
                 nic: "eth0".into(),
                 state: "up".into(),
                 rate_status: status,

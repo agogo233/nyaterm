@@ -72,6 +72,11 @@ pub struct NetworkInfo {
     /// Runtime validity; numeric field names/types remain serialization-compatible.
     #[serde(skip)]
     pub rate_status: NetworkRateStatus,
+    /// Whether this interface counts toward host traffic totals. Derived
+    /// interfaces (VLAN/bond/bridge slaves) stay listed but are excluded so
+    /// their traffic is not double-counted with the aggregator/physical NIC.
+    #[serde(skip)]
+    pub top_level: bool,
     pub nic: String,
     pub state: String,
     pub rx_bytes_per_sec: f64,
@@ -175,11 +180,11 @@ pub struct RemoteStats {
 impl RemoteStats {
     /// A partial sum must not be presented as total host traffic.
     pub fn network_traffic(&self) -> Option<NetworkSummaryInfo> {
-        if self.networks.is_empty() {
+        if !self.networks.iter().any(|net| net.top_level) {
             return None;
         }
         let mut sum = NetworkSummaryInfo::default();
-        for network in &self.networks {
+        for network in self.networks.iter().filter(|net| net.top_level) {
             let traffic = network.traffic()?;
             sum.rx_bytes_per_sec += traffic.rx_bytes_per_sec;
             sum.tx_bytes_per_sec += traffic.tx_bytes_per_sec;
@@ -408,8 +413,18 @@ fn parse_network_rate(value: &str) -> anyhow::Result<f64> {
 
 fn update_network_summary(stats: &mut RemoteStats) {
     stats.network_summary = NetworkSummaryInfo {
-        rx_bytes_per_sec: stats.networks.iter().map(|net| net.rx_bytes_per_sec).sum(),
-        tx_bytes_per_sec: stats.networks.iter().map(|net| net.tx_bytes_per_sec).sum(),
+        rx_bytes_per_sec: stats
+            .networks
+            .iter()
+            .filter(|net| net.top_level)
+            .map(|net| net.rx_bytes_per_sec)
+            .sum(),
+        tx_bytes_per_sec: stats
+            .networks
+            .iter()
+            .filter(|net| net.top_level)
+            .map(|net| net.tx_bytes_per_sec)
+            .sum(),
     };
 }
 
@@ -459,6 +474,8 @@ cpucoref=$base.cpucores;
 diskf=$base.disk;
 diskraw=$base.diskraw;
 dfraw=$base.dfraw;
+netrawf=$base.netraw;
+netoutf=$base.netout;
 whof=$base.who;
 pvef=$base.pve;
 
@@ -783,45 +800,58 @@ NR>2 {
   split(a[2], f, /[ \t]+/);
   print nic "\t" f[1] "\t" f[9];
 }
-'"'"' /proc/net/dev 2>/dev/null | while IFS="$(printf "\t")" read -r nic rx tx; do
-    [ -n "$nic" ] || continue;
-    [ "$nic" != "lo" ] || continue;
-    case "$nic" in
-      docker*|veth*|br-*|virbr*|flannel*|cali*|tun*|tap*|vnet*|kube-ipvs0|cni*|zt*|tailscale*|wg*|dummy*|ifb*|sit*|gre*|gretap*|ip6tnl*|vxlan*|geneve*|erspan*)
-        continue;
-        ;;
-    esac;
-    if [ ! -e "/sys/class/net/$nic/device" ]; then
-      derived=false;
-      [ -d "/sys/class/net/$nic/bridge" ] && derived=true;
-      [ -d "/sys/class/net/$nic/bonding" ] && derived=true;
-      [ -d "/sys/class/net/$nic/team" ] && derived=true;
-      if [ "$derived" = false ]; then
-        for lower in "/sys/class/net/$nic"/lower_*; do
-          if [ -e "$lower" ]; then
-            derived=true;
-            break;
-          fi;
-        done;
+'"'"' /proc/net/dev 2>/dev/null >"$netrawf";
+
+  emit_netdev() {
+    mode=$1;
+    while IFS="$(printf "\t")" read -r nic rx tx; do
+      [ -n "$nic" ] || continue;
+      [ "$nic" != "lo" ] || continue;
+      case "$nic" in
+        docker*|veth*|br-*|virbr*|flannel*|cali*|tun*|tap*|vnet*|kube-ipvs0|cni*|zt*|tailscale*|wg*|dummy*|ifb*|sit*|gre*|gretap*|ip6tnl*|vxlan*|geneve*|erspan*)
+          continue;
+          ;;
+      esac;
+
+      state=unknown;
+      if [ -r "/sys/class/net/$nic/operstate" ]; then
+        IFS= read -r state <"/sys/class/net/$nic/operstate" || state=unknown;
       fi;
-      [ "$derived" = false ] || continue;
-    fi;
+      [ -n "$state" ] || state=unknown;
+      if [ "$state" = "down" ]; then continue; fi;
 
-    state=unknown;
-    if [ -r "/sys/class/net/$nic/operstate" ]; then
-      IFS= read -r state <"/sys/class/net/$nic/operstate" || state=unknown;
-    fi;
-    [ -n "$state" ] || state=unknown;
-    carrier=0;
-    if [ -r "/sys/class/net/$nic/carrier" ]; then
-      IFS= read -r carrier <"/sys/class/net/$nic/carrier" || carrier=0;
-    fi;
-    if [ "$state" != "up" ] && [ "$carrier" != "1" ]; then
-      continue;
-    fi;
+      top=yes;
+      if [ -e "/sys/class/net/$nic/master" ]; then top=no; fi;
+      if [ "$top" = "yes" ]; then
+        aggregator=false;
+        if [ -d "/sys/class/net/$nic/bridge" ]; then aggregator=true; fi;
+        if [ -d "/sys/class/net/$nic/bonding" ]; then aggregator=true; fi;
+        if [ -d "/sys/class/net/$nic/team" ]; then aggregator=true; fi;
+        if [ "$aggregator" = "false" ]; then
+          for lower in "/sys/class/net/$nic"/lower_*; do
+            if [ -e "$lower" ]; then top=no; break; fi;
+          done;
+        fi;
+      fi;
 
-    printf "NETDEV\t%s\t%s\t%s\t%s\n" "$nic" "$state" "${rx:-0}" "${tx:-0}";
-  done;
+      if [ "$mode" = "strict" ]; then
+        carrier=0;
+        if [ -r "/sys/class/net/$nic/carrier" ]; then
+          IFS= read -r carrier <"/sys/class/net/$nic/carrier" || carrier=0;
+        fi;
+        if [ "$state" != "up" ] && [ "$carrier" != "1" ]; then continue; fi;
+        if [ -e "/sys/class/net/$nic/master" ]; then continue; fi;
+      fi;
+
+      printf "NETDEV\t%s\t%s\t%s\t%s\t%s\n" "$nic" "$state" "${rx:-0}" "${tx:-0}" "$top";
+    done <"$netrawf";
+  };
+
+  emit_netdev strict >"$netoutf";
+  if [ ! -s "$netoutf" ]; then
+    emit_netdev loose >"$netoutf";
+  fi;
+  cat "$netoutf";
 fi;
 
 : >"$diskf";
@@ -1097,6 +1127,7 @@ pub fn parse_stats_output(output: &str) -> anyhow::Result<ParsedRemoteStats> {
                     networks.insert(cols[1].to_string(), NetworkCounters { rx_bytes, tx_bytes });
                     stats.networks.push(NetworkInfo {
                         rate_status: NetworkRateStatus::WarmingUp,
+                        top_level: cols.get(5).map_or(true, |value| *value == "yes"),
                         nic: cols[1].to_string(),
                         state: cols[2].to_string(),
                         rx_bytes_per_sec: 0.0,
@@ -1108,6 +1139,7 @@ pub fn parse_stats_output(output: &str) -> anyhow::Result<ParsedRemoteStats> {
             "NETWORK" if cols.len() >= 5 => {
                 if cols[1] != "-" {
                     stats.networks.push(NetworkInfo {
+                        top_level: true,
                         nic: cols[1].to_string(),
                         state: cols[2].to_string(),
                         rx_bytes_per_sec: parse_network_rate(cols[3])?,
@@ -2027,6 +2059,42 @@ printf "%s\n" "$os"
         assert!(SYSINFO_SCRIPT.contains("/sys/class/net/$nic/team"));
         assert!(SYSINFO_SCRIPT.contains("/sys/class/net/$nic\"/lower_*"));
         assert!(SYSINFO_SCRIPT.contains("[ \"$carrier\" != \"1\" ]"));
+    }
+
+    #[test]
+    fn netdev_top_column_marks_derived_interfaces_and_defaults_to_top_level() {
+        let parsed = parse_stats_output(
+            "NETDEV\teth0\tup\t100\t200\tyes\nNETDEV\teth0.100\tup\t40\t50\tno\nNETDEV\tlegacy\tup\t1\t2\n",
+        )
+        .unwrap()
+        .stats;
+        assert!(parsed.networks[0].top_level);
+        assert!(!parsed.networks[1].top_level);
+        assert!(parsed.networks[2].top_level);
+    }
+
+    #[test]
+    fn network_summaries_exclude_derived_interfaces() {
+        fn net(nic: &str, top_level: bool, rx: f64, tx: f64) -> NetworkInfo {
+            NetworkInfo {
+                rate_status: NetworkRateStatus::Available,
+                top_level,
+                nic: nic.to_string(),
+                state: "up".to_string(),
+                rx_bytes_per_sec: rx,
+                tx_bytes_per_sec: tx,
+            }
+        }
+        let mut stats = RemoteStats::default();
+        stats.networks = vec![net("eth0", true, 100., 200.), net("eth0.100", false, 40., 50.)];
+        update_network_summary(&mut stats);
+        assert_eq!(stats.network_summary.rx_bytes_per_sec, 100.);
+        assert_eq!(stats.network_summary.tx_bytes_per_sec, 200.);
+        assert_eq!(stats.network_traffic().unwrap().rx_bytes_per_sec, 100.);
+        assert_eq!(stats.network_traffic().unwrap().tx_bytes_per_sec, 200.);
+
+        stats.networks = vec![net("eth0.100", false, 40., 50.)];
+        assert!(stats.network_traffic().is_none());
     }
 
     #[test]

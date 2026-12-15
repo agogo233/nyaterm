@@ -126,6 +126,7 @@ impl LocalStatsCollector {
                 },
             );
             networks.push(NetworkInfo {
+                top_level: true,
                 nic: name.clone(),
                 state: "up".to_string(),
                 rx_bytes_per_sec: 0.,
