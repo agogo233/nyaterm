@@ -14,9 +14,6 @@ docs-site/.docusaurus
 dist
 dist-ssr
 *.local
-target/
-src-tauri/binaries/nyaterm-mcp-*
-temp/
 
 # Editor directories and files
 .vscode/*
@@ -38,3 +35,21 @@ temp/
 .claude
 .codex
 .trae
+.kiro
+
+# Also holds read-only copies of the sources that used to be vendored. Not part
+# of the build: those dependencies come from pinned fork revisions in Cargo.toml.
+temp/
+
+# Python automation
+__pycache__/
+*.py[cod]
+
+# Rust / native app
+target/
+/artifacts/
+/data/
+nyaterm-portable
+/gen/schemas
+/src-tauri
+docs/

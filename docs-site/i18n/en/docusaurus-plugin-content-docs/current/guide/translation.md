@@ -1,10 +1,6 @@
----
-sidebar_position: 6
----
-
 # Translation
 
-NyaTerm includes multi-provider text translation, which is useful for quickly translating logs, errors, command descriptions, or any unfamiliar text you see in the terminal.
+NyaTerm includes multi-provider text translation for logs, errors, and command descriptions in the terminal.
 
 ## How to use it
 
@@ -22,8 +18,6 @@ The dialog shows:
 - A one-click copy action for the translated text
 
 ## Which providers appear
-
-Not every provider is always shown in the terminal context menu.
 
 ### Available out of the box
 
@@ -47,8 +41,6 @@ In **Settings → Translation**, you can configure:
 
 - **Target language**
 - **API credentials** for each provider
-
-One important detail: the settings page mainly manages target language and credentials. It does **not** define one permanent default provider for all translation actions. The actual provider is still chosen from the terminal context menu when you translate.
 
 ## Good use cases
 

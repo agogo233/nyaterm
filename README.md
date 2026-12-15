@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/icons/app/nyaterm.svg" alt="NyaTerm" width="128" height="128">
+  <img src="./docs-site/static/img/nyaterm.svg" alt="NyaTerm" width="128" height="128">
 </p>
 
 <h1 align="center">NyaTerm</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>A modern remote terminal workspace built with Tauri, React, and Rust.</strong><br/>
+  <strong>A modern native remote terminal workspace built with GPUI.</strong><br/>
   <a href="https://nyaterm.app"><strong>nyaterm.app</strong></a> ·
   <a href="https://nyaterm.app/docs/"><strong>Documentation</strong></a>
 </p>
@@ -23,17 +23,21 @@
   &nbsp;
   <a href="https://docs.qq.com/doc/DYW5TUkZnakxOWUFW" target="_blank"><img src="https://img.shields.io/badge/WeChatGroup-Join-07C160?style=for-the-badge&logo=wechat&logoColor=white" alt="WeChatGroup" /></a>
   <br/>
+  <a href="https://linux.do" target="_blank" rel="noopener noreferrer">
+    <img src="https://img.shields.io/badge/LINUX%20DO-Forum-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
+  </a>
+  <br/>
   <a href="https://nyaterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/nyakang/nyaterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
   <a href="https://github.com/nyakang/nyaterm/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/nyakang/nyaterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
   &nbsp;
   <a href="#"><img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9?style=flat-square&logo=linux&labelColor=334155"></a>
   &nbsp;
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&logo=readthedocs&labelColor=334155"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-0EA5E9?style=flat-square&logo=readthedocs&labelColor=334155"></a>
 </p>
 
 <p align="center">
-  <a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a>
+  <strong>English</strong> · <a href="./docs-site/i18n/README.zh-CN.md">简体中文</a> · <a href="./docs-site/i18n/README.zh-TW.md">繁體中文</a> · <a href="./docs-site/i18n/README.ja.md">日本語</a> · <a href="./docs-site/i18n/README.ko.md">한국어</a> · <a href="./docs-site/i18n/README.fr.md">Français</a> · <a href="./docs-site/i18n/README.pt-BR.md">Português (Brasil)</a>
 </p>
 
 ---
@@ -70,13 +74,12 @@ NyaTerm includes an AI Assistant panel for command generation, terminal output e
 <a name="what-is-nyaterm"></a>
 # What is NyaTerm
 
-**NyaTerm** is a desktop client for SSH-centric operations and mixed terminal workflows. It combines a React + Tauri interface with a Rust backend so you can manage remote hosts, local shells, file transfers, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted sync/backup from one workspace.
+**NyaTerm** is a native GPUI desktop client for SSH-centric operations and mixed terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, transport protocols, persistence, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted sync/backup in one application.
 
 - **NyaTerm is** an SSH client for developers, sysadmins, and DevOps engineers
 - **NyaTerm is** a terminal workspace with tabs, horizontal splits, and vertical splits
 - **NyaTerm is** an SFTP browser with a transfer queue and local-edit-then-upload-back workflow
 - **NyaTerm supports** SSH, Local Terminal, Telnet, Serial, RDP, and VNC sessions
-- **NyaTerm is not** a shell replacement; it connects to remote shells, local shells, Telnet endpoints, and serial devices
 
 ---
 
@@ -121,11 +124,11 @@ NyaTerm is built for people who move between servers, local commands, devices, a
 - Optional line-number and timestamp gutter
 - Optional action links for IPv4 addresses, `host:port`, and archive filenames
 - Optional keyword highlighting with expanded built-in presets, custom rules, and JSON import
-- Terminal zoom, workspace padding, font weight controls, macOS IME compatibility, image path paste handling, and a clear-terminal action
+- Terminal zoom, workspace padding, font weight controls, native IME support, image path paste handling, and a clear-terminal action
 - AI shortcuts for explaining recent output, plus inline Agent command output with configurable `Terminal Output Lines`
 - Large-output protection, configurable scrollback, SSH keep-alive, and session recording
 - Online search and translation from selected terminal text
-- ZMODEM file transfer support directly from the terminal, plus Serial XMODEM/YMODEM/ZMODEM drag-and-drop uploads surfaced in the transfer queue
+- Zmodem file transfer support directly from the terminal, surfaced in the transfer queue
 - Confirmation dialog before closing all sessions
 - Customizable keyboard shortcuts for terminal and UI actions, including `Backspace Mode` selection for Telnet and Serial sessions
 
@@ -137,6 +140,8 @@ NyaTerm is built for people who move between servers, local commands, devices, a
 - Transfer queue with speed display, pause, resume, cancel, retry, duplicate-target handling, timestamp preservation, and configurable concurrency
 - Enhanced SCP and directory-transfer handling with original-property preservation where available
 - Open remote files in a local editor and upload saved changes back through the watcher-driven auto-upload flow, with content fingerprinting so only real content changes trigger re-upload
+- Multi-tab read-only remote file preview for text, JSON, Markdown, CSV/TSV, images, and PDF, with per-tab session labels, zoom/rotate/fit controls, and paged PDF rendering
+- Preview loading and decoding run off the render thread with per-format size limits, so oversized or unsupported files surface a clear message instead of blocking the UI
 - SFTP channel concurrency limiting and automatic retry on transient channel-open failures
 - External drag-and-drop upload support on Windows
 - Zmodem transfers track local paths and can reveal completed files in the system file manager
@@ -248,6 +253,13 @@ Sync encrypted portable configuration snapshots and restore backups through WebD
 | **macOS** | macOS 12+, Intel / Apple Silicon |
 | **Linux** | Ubuntu 20.04+, Fedora 36+, Arch Linux, and similar distributions |
 
+For customized Ubuntu 20.04 x86-64 desktops with **glibc 2.31**, use the dedicated
+[focal offline compatibility build](scripts/compat/linux-focal/README.md).
+Standard Linux release packages are built on newer distributions and may require
+a newer glibc. The compatibility build includes all runtime helpers, an ABI
+report, a system/GPU-first launcher and an explicit private CPU OpenGL fallback;
+the target needs a working X11 session.
+
 Download installers from [nyaterm.app](https://nyaterm.app) or the [Releases](https://github.com/nyakang/nyaterm/releases) page.
 
 ---
@@ -260,7 +272,7 @@ Download installers from [nyaterm.app](https://nyaterm.app) or the [Releases](ht
 | SSH | Linux / Unix remote servers | Supports SFTP, OTP, resource / GPU / process / Docker monitoring, proxy, jump host, tunnels, and per-connection algorithm preferences |
 | Local Terminal | Local shell workflows | Uses your local shell path and working directory |
 | Telnet | Legacy network devices or lab systems | Lightweight terminal session without SSH-only features, with `Backspace Mode` for `Ctrl+H (BS)` or `DEL (0x7F)` |
-| Serial | Routers, boards, embedded devices | Configurable port, baud rate, data bits, parity, stop bits, `Backspace Mode`, and XMODEM/YMODEM/ZMODEM drag-and-drop upload protocol |
+| Serial | Routers, boards, embedded devices | Configurable port, baud rate, data bits, parity, stop bits, and `Backspace Mode` |
 
 ---
 
@@ -273,11 +285,13 @@ Download the latest build for your platform from [nyaterm.app](https://nyaterm.a
 
 | Platform | Format |
 |----------|--------|
-| Windows | `.msi` / `.exe` / portable `.zip` |
+| Windows | `.exe` / portable `.zip` |
 | macOS | `.dmg` |
-| Linux | `.deb` / `.AppImage` |
+| Linux | `.deb` / `.AppImage` / `.rpm` |
 
-For the Windows portable edition, extract the zip and run `NyaTerm.exe`. **Help → Check Updates** uses the same Cloudflare R2 update manifest and download source as the installed edition. Tauri updater signatures are always verified before staging an update; NyaTerm preserves the complete `data/` folder while replacing the program files and restarting.
+For the Windows portable edition, extract the ZIP and run `NyaTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Linux deb/rpm editions install signed updates through the system package manager with Polkit or sudo authorization, then offer a restart. Dependencies must already be installed. Homebrew and externally managed builds use their package manager.
+
+**Migrating from 1.x: Windows portable and old MSI installations require manual upgrades.** Quit and back up all data and keys first. Replace the complete portable program payload while preserving `data/`; for MSI, back up, uninstall the old version, and install NSIS. Replacing only the main executable is insufficient, and automatic migration is not promised for all legacy installers. See the [2.0 migration guide](https://nyaterm.app/en/docs/getting-started/migration-v2).
 
 ### macOS
 
@@ -324,36 +338,37 @@ AUR package: [`nyaterm-bin`](https://aur.archlinux.org/packages/nyaterm-bin)
 
 ## Prerequisites for Development
 
-- Node.js 18+
 - Rust stable via [rustup](https://rustup.rs/)
-- pnpm
+- Platform dependencies required by GPUI and your operating system
 
 ## Development
 
 ```bash
 git clone https://github.com/nyakang/nyaterm.git
 cd nyaterm
-pnpm install
-pnpm tauri dev
+cargo run -p nyaterm-app --bin nyaterm
 ```
 
 ## Project Structure
 
 ```text
-├── src/                    # React frontend
-│   ├── components/         # UI, terminal, panels, dialogs, settings
-│   ├── hooks/              # Frontend state and workflow hooks
-│   ├── lib/                # Terminal, AI, sync, theme, platform helpers
-│   ├── pages/              # Child-window pages
-│   └── i18n/               # Application translations
-├── src-tauri/              # Tauri 2 + Rust backend
-│   ├── src/cmd/            # Tauri commands exposed to the frontend
-│   ├── src/core/           # SSH, SFTP, PTY, Telnet, Serial, AI, backup logic
-│   ├── src/config/         # Persistent config models
-│   └── crates/otp/         # Local OTP implementation
-├── docs-site/              # Docusaurus documentation site
-├── public/                 # Static assets
-└── scripts/                # Checks, version sync, and demo helper scripts
+├── crates/
+│   ├── nyaterm-app/             # Native GPUI application entry point and assets
+│   ├── nyaterm-desktop/         # GPUI application composition and feature state
+│   ├── nyaterm-core/            # UI-independent domain models and policies
+│   ├── nyaterm-terminal/        # Terminal state machine and parsing
+│   ├── nyaterm-terminal-runtime/ # Frame worker, search, and session event routing
+│   ├── nyaterm-terminal-gpui/   # GPUI terminal layout, input, and painting
+│   ├── nyaterm-transport/       # SSH, PTY, SFTP, Telnet, Serial, and transfers
+│   ├── nyaterm-store/           # Persistence and database compatibility
+│   ├── nyaterm-ui/              # Shared GPUI controls and theme integration
+│   ├── nyaterm-remote-desktop/  # UI-independent RDP/VNC sessions and typed IPC
+│   ├── nyaterm-rdp-helper/      # Isolated IronRDP protocol helper process
+│   ├── nyaterm-vnc-helper/      # Isolated VNC protocol helper process
+│   └── nyaterm-otp/             # OTP compatibility implementation
+├── docs-site/                   # Docusaurus documentation site
+├── Cargo.toml                   # Rust workspace definition
+└── Cargo.lock
 ```
 
 ---
@@ -363,7 +378,7 @@ pnpm tauri dev
 Thanks to the following projects and libraries that make NyaTerm possible:
 - [WindTerm](https://github.com/kingToolbox/WindTerm) - Inspired the design and features of NyaTerm
 - [tabby](https://github.com/Eugeny/tabby) - An excellent cross-platform terminal that provided many design inspirations
-- [xterm.js](https://xtermjs.org/) - A powerful frontend terminal emulator that provides rich terminal functionality and extensibility
+- [Alacritty](https://github.com/alacritty/alacritty) - Terminal emulation components used by NyaTerm
 - [russh](https://github.com/warp-tech/russh) - An SSH client and server implementation in Rust
 
 ---
@@ -399,4 +414,4 @@ If NyaTerm helps your daily development, operations, or remote terminal workflow
 <a name="license"></a>
 # License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [Apache License 2.0](LICENSE).

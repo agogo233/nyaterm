@@ -1,7 +1,3 @@
----
-sidebar_position: 1
----
-
 # SSH Connection Management
 
 SSH is still NyaTerm's most complete session type. Beyond a basic login, an SSH connection can also be tied to:
@@ -45,23 +41,9 @@ You can select saved passwords or saved keys instead of re-entering them every t
 
 **No authentication (none)** is for hosts that complete authentication by other means (for example some jump-host or gateway flows, or servers that accept an empty auth). Only use it when the target host genuinely requires no SSH-level credential.
 
-#### Password authentication
+Password authentication covers temporary test hosts, environments that have not issued private keys yet, and accounts combined with OTP. Private key authentication covers daily operations work, reusing one identity across many hosts, and workflows involving jump hosts or automation.
 
-Useful for:
-
-- Temporary test hosts
-- Environments that have not issued private keys yet
-- Accounts that are combined with OTP
-
-#### Private key authentication
-
-Useful for:
-
-- Daily operations work
-- Reusing one identity across many hosts
-- Workflows that involve jump hosts or automation
-
-Both passwords and keys can be managed centrally in **Security/Auth**.
+Both passwords and keys are managed centrally in **Security/Auth**.
 
 #### SSH Agent authentication
 
@@ -73,7 +55,7 @@ When the Agent is waiting for a hardware touch, PIN, or desktop approval, NyaTer
 
 ### Interactive authentication requests
 
-When a server asks for additional keyboard-interactive input, OTP, or a restarted authentication step, NyaTerm collects the information through a dedicated SSH authentication request window instead of mixing every prompt into terminal output. This makes it easier to distinguish:
+When a server asks for additional keyboard-interactive input, OTP, or a restarted authentication step, NyaTerm collects the information through a dedicated SSH authentication request window instead of mixing every prompt into terminal output. The window distinguishes:
 
 - Normal password / private-key authentication
 - Keyboard-interactive authentication
@@ -154,20 +136,18 @@ The command is sent as terminal input after login, so it behaves exactly like ty
 
 ### X11 forwarding
 
-X11 Forwarding allows remote graphical applications to display on your local machine through SSH.
+X11 forwarding displays remote graphical applications through SSH. Enable it in the SSH connection and select a local server under **Settings → Terminal**:
 
-NyaTerm does not include an X server. You need to install and start one:
+- **Windows x64**: Automatic mode can download the official **X11 Server** component (VcXsrv). Each SSH session owns an independent instance, stopped when the session closes. Availability requires an officially signed component release; if unavailable, you can continue with ordinary SSH.
+- **macOS**: Install XQuartz yourself. Automatic mode detects it and starts it when needed; NyaTerm does not install or terminate the system service.
+- **Linux**: Reuses the desktop Xorg/Xwayland through DISPLAY and XAUTHORITY. Missing services produce an actionable error.
+- **External mode**: Manage your own X server. Existing nonempty Local X11 DISPLAY settings retain priority in Automatic mode. Windows ARM64 currently uses external mode.
 
-- Windows: VcXsrv or Xming
-- macOS: XQuartz
-- Linux: Xorg or Xwayland
+Managed Windows instances disable system clipboard integration by default. Enable it in settings for new instances. Separate instances are not OS sandboxes; system and external servers share their desktop and trust boundary. Only enable forwarding for trusted remote hosts. The multiplex-session action creates an independent SSH connection when X11 is enabled.
 
-Remote server requirements:
+The remote server needs `X11Forwarding yes` in `sshd_config` and an installed `xauth`. Do not override the remote DISPLAY assigned by SSH. Managed components enforce authentication and loopback listeners; they never use `-ac`.
 
-- `sshd_config`: `X11Forwarding yes`
-- `xauth` installed
-
-If you need to override the local DISPLAY value, set **Settings → Terminal → Local X11 DISPLAY**. Common values are `localhost:0` on Windows and `:0` on Linux/macOS.
+Manage installation, enablement, removal and manual updates in Plugins. If X11 preparation fails, **Continue without X11** opens ordinary SSH without changing the saved connection setting.
 
 ### SSH algorithm preferences
 
@@ -218,6 +198,8 @@ Common operations include:
 - Duplicate a connection as a template
 - Reconnect from an existing saved source
 
+By default a new connection is only saved. With **Settings → General → Open new connections after saving** enabled, saving a new connection also starts it; editing an existing connection is unaffected.
+
 If you manage many hosts, using groups, icons, and descriptions helps separate environments, projects, and roles.
 
 ## Temporary SSH links
@@ -227,68 +209,86 @@ If you just want a one-off connection without saving it, use a **temporary SSH l
 Two input forms are supported:
 
 - `ssh://user@host:port` URLs
-- `ssh://user:password@host:port` URLs; the password is used only for this temporary SSH session and is not saved
 - `ssh [-p port] [-l user] user@host` command strings
 
 Conventions and limits:
 
 - Default username is `root` and default port is `22`
 - Uses password authentication, with no proxy, jump host, post-login command, or X11
-- For safety, only `ssh://` URLs may include one-time passwords; command-style inline passwords (`user:pass@host`) and unsupported options such as `-J`, `-L/-R/-D`, `-i`, and `-o ProxyJump/ProxyCommand` are rejected
+- For safety, inline passwords (`user:pass@host`) are rejected in every URL and command form; unsupported options such as `-J`, `-L/-R/-D`, `-i`, and `-o ProxyJump/ProxyCommand` are also rejected
 
 A temporary session never becomes a saved connection: NyaTerm strips the connection ID, proxy, jump host, post-login command, X11, and algorithm preferences, so it stays a one-off session.
 
-## External and protocol invocation
+## External invocation and protocol links
 
-NyaTerm can also open connection links from browsers, scripts, launchers, or other tools. External invocation sends the link to the current NyaTerm main window; if the app is not running yet, links passed as startup arguments are handled after the main window is ready.
+Open SSH, Telnet, or local terminals from browsers, scripts, and launchers. Launching the app or opening an external connection restores and activates the most recently used workspace window, creating one when none is available. `--reuse-window` remains supported; `--new-window` explicitly creates an independent workspace and handles any accompanying connection there. These flags are mutually exclusive: a conflicting invocation is rejected without opening connections or creating windows.
 
-Supported entry points:
+```powershell
+NyaTerm.exe
+NyaTerm.exe ssh://root@example.com:22
+NyaTerm.exe --reuse-window
+NyaTerm.exe --new-window
+NyaTerm.exe --new-window ssh://root@example.com:22
+NyaTerm.exe --local --cwd "C:\中文 目录"
+NyaTerm.exe --local "--cwd=C:\My Projects"
+```
 
-- Program invocation: pass a link as a NyaTerm startup argument, for example `NyaTerm.exe ssh://root@example.com:22`
-- Local terminal invocation: use `NyaTerm.exe --local`, or `NyaTerm.exe --local --cwd "D:\Projects\foo"` to set the initial working directory
-- Protocol invocation: open an `ssh://`, `telnet://`, or `nyaterm://` link through the operating system URL scheme handler
+When the process is not running, a normal launch restores the workspace windows in the saved list. `--new-window` restores them and creates one additional active window. A fresh installation with no saved workspaces opens only one window. The session-tab restoration setting does not control independent workspace window restoration.
 
-Supported link formats:
+Stable installers declare the `nyaterm`, `ssh`, and `telnet` protocols. Preview installers declare only `nyaterm-preview`. Your OS may ask you to choose a default handler. Uninstall removes a registration only while it still points to that installation. Portable packages do not register protocols automatically.
 
-- `ssh://user@host:port`
-- `ssh://user:password@host:port`; the password is used only for this temporary SSH session and is not saved
+Supported examples (replace the custom prefix with `nyaterm-preview://` for Preview):
+
+- `ssh://user@host:port?mode=terminal`
+- `ssh://user:password@host:port?mode=sftp`
 - `telnet://host:port`
-- `nyaterm://connect/ssh?host=host&port=22&username=user`
+- `nyaterm://connect/ssh?host=host&port=22&username=user&mode=standard`
 - `nyaterm://connect/telnet?host=host&port=23`
-- `nyaterm://connect/local`
-- `nyaterm://connect/local?cwd=<urlencoded-path>`
+- `nyaterm://connect/local?cwd=C%3A%5CMy%20Projects`
 
-Handling rules:
+SSH defaults to username `root` and port `22`; Telnet defaults to port `23`. IPv6 is supported, for example `ssh://user@[2001:db8::1]:2222`. Scheme names are case insensitive. Percent-encode usernames, passwords, and query values as UTF-8; they are decoded exactly once (for example `user%40realm`, `p%40ssword`). Both `--cwd PATH` and `--cwd=PATH` require `--local`. Directories must be nonempty; the background session worker checks existence and accessibility and never treats the path as a startup command.
 
-- SSH defaults to username `root` and port `22`; Telnet defaults to port `23`
-- External local terminal requests do not match or create saved connections; `cwd` only controls the initial working directory and does not execute arbitrary startup commands
-- NyaTerm first looks for saved connections with the same protocol, host, and port; when an SSH link includes a username, the username must match exactly
-- If multiple saved connections match, NyaTerm shows a chooser; if none match, it opens a temporary connection
-- `ssh://` links with one-time passwords always open as temporary connections, so an externally supplied password is not attached to a saved connection
-- `nyaterm://` links do not accept `password`, post-login command, proxy, jump host, port forwarding, or private-key parameters; save a connection first if you need those capabilities
+SSH supports these optional modes:
+
+| Mode | Behavior |
+| --- | --- |
+| `standard` | Ordinary SSH, falling back to a file session when the server rejects a shell but supports SFTP. |
+| `terminal` | Terminal only, without SFTP, directory following, or remote monitoring. Shell rejection fails the connection. |
+| `sftp` | Authenticate and verify SFTP, then show the file browser. No PTY/shell, post-login command, terminal AI execution, X11, agent forwarding, or remote monitoring. Saved connections with SFTP disabled report an error. |
+
+Omitting the mode uses ordinary SSH. Overrides apply only to the current session. Reconnect, duplication, moves between windows, and saved-connection startup restoration preserve the mode without changing the saved connection. Old restore data defaults to ordinary SSH; unknown modes are retained and skipped during restoration.
+
+Links without passwords first match saved connections by protocol, normalized host, and port. Explicit SSH usernames must match exactly. A unique match opens directly; multiple matches show a picker for a saved connection, temporary connection, or cancellation. Enabled saved post-login commands still require confirmation; SFTP mode does not execute them. Cancellation ends only the current request.
+
+One-time passwords are allowed only in `ssh://` user information. Such links always create temporary sessions and never match or change saved credentials. The password remains in memory for reconnects in the current process and is excluded from restoration, backups, and sync. Authenticate again after restarting the app. Calling tools and browsers may retain links in history, so treat password-bearing links as sensitive.
+
+Links cannot supply startup commands, proxies, jump hosts, private keys, or forwarding configuration. Unknown/duplicate parameters, invalid ports, and malformed encoding are rejected. Batches are processed independently so invalid entries do not block valid ones, with at most 16 connection intents and 4 KiB per argument. Repeated connection intents are suppressed within 500ms; explicit window creation still takes place. Requests wait for startup, restoration, unlocking, and existing dialogs; closing a window cancels its remaining requests.
 
 ## Session input synchronization
 
-When you need to run the same operation on several hosts at once, use **session input sync groups** to broadcast what you type in one terminal to multiple sessions.
+When you need to run the same operation on several hosts at once, use a **synchronized input group** to broadcast what you type in one terminal to multiple sessions. It is not SSH-only — serial sessions can join too.
 
-- Create named, colored sync groups in the sync group manager dialog and add currently live sessions to a group
-- A group can be enabled or disabled as a whole, and individual sessions can be paused
-- While a session belongs to an enabled group, keystrokes in one terminal are mirrored to the other non-paused sessions in the group; command preview and history are recorded only on the origin session where you actually type
-- The bottom **Send Command** panel adds a target selector: current session, all sessions, or a specific `Group: <name>`. Group targets are filtered by session type (Serial vs shell) and exclude paused or duplicate sessions
-
-Sync groups are runtime state and are not persisted, so you need to recreate them after restarting the app.
+Configuration, filtering, broadcast control, and the send command panel are documented in [Layout & Workspace → Synchronized input groups](./layout-and-workspace#synchronized-input-groups).
 
 ## Import sessions from other clients
 
 NyaTerm can import session definitions from other terminal clients. Current supported imports are:
 
 - **Xshell** (`.xts`)
-- **MobaXterm** (`.mxtsessions`)
+- **MobaXterm** (`.mxtsessions` or `MobaXterm.ini`)
 - **WindTerm** (`.sessions`)
 - **SecureCRT** (`.xml`)
 - **FinalShell** (`conn` directory)
 - **Termius** (local IndexedDB)
 - **NyaTerm JSON** (`.json`)
+
+### Import from MobaXterm
+
+Select a session export or a complete `MobaXterm.ini` configuration. Encrypted credentials in the configuration are included. When prompted, enter the **MobaXterm Master Password**, or choose **Skip encrypted credentials** to import the sessions. If the password is incorrect or credentials are damaged, you can retry or cancel before any connections are saved.
+
+You can also select a plaintext `MobaXterm Stored Passwords.txt` file; its matches take priority over embedded credentials. Named credentials follow explicit session references, while connection passwords match addresses and usernames. Ambiguous matches are skipped and reported.
+
+Passwords stored only in the Windows registry cannot be imported from the configuration. Whole-file encrypted exports are unsupported.
 
 ### Import from Termius
 
@@ -300,7 +300,7 @@ If the default path is not found, select the Termius `file__0.indexeddb.leveldb`
 
 ### Import from NyaTerm JSON
 
-If you need to organize connection inventories in bulk, choose **NyaTerm JSON** and import a `.json` file. This format is useful when session data is generated from scripts, asset inventories, or other systems.
+Choose **NyaTerm JSON** to import a `.json` file, for session data generated from scripts, asset inventories, or other systems.
 
 Sample file: [session-import-sample.json](/examples/session-import-sample.json)
 
@@ -308,7 +308,7 @@ Top-level JSON fields:
 
 - `version`: currently `1`
 - `groups`: session groups to create in advance, using `path` to represent nesting
-- `passwords`: reusable saved-password entries, referenced within this file by `ref`
+- `passwords`: reusable saved accounts with `name`, `password`, and an optional `username`, referenced within this file by `ref`; the field name remains `passwords` for compatibility
 - `ssh_keys`: reusable saved-key entries, referenced within this file by `ref`
 - `sessions`: session definitions to import
 
@@ -318,17 +318,25 @@ Supported session types:
 - `local_terminal`
 - `telnet`
 - `serial`
-- `rdp`
+
+JSON import currently does not support `rdp`, `vnc`, or `adb`.
 
 Supported SSH authentication forms:
 
 - Direct password: `"auth": { "mode": "password", "password": "replace-me" }`
-- Saved password: `"auth": { "mode": "password", "password_ref": "prod-root-password" }`
+- Saved account username and password: `"auth": { "mode": "password", "account_ref": "prod-root-password", "password_source": "account" }`
+- Saved account username with a separate connection password: `"auth": { "mode": "password", "account_ref": "prod-root-password", "password_source": "connection", "password": "replace-me" }`
+- Legacy saved-password reference (still supported): `"auth": { "mode": "password", "password_ref": "prod-root-password" }`
 - Saved key: `"auth": { "mode": "key", "key_ref": "ops-ed25519" }`
-- SSH Agent: `"auth": { "mode": "agent" }`
 - No authentication: `"auth": { "mode": "none" }`
 
-Use either `password` or `password_ref`, but not both. `key` mode must provide `key_ref`. `agent` mode does not import private keys; it uses the current device's available SSH Agent when connecting. A `ref` is only valid inside the current JSON file; after import, NyaTerm generates real local IDs.
+When `password_source` is omitted, password authentication requires exactly one of `password` or `password_ref`. With `account`, provide `account_ref` and omit both `password` and `password_ref`. With `connection`, omit `password_ref`; use `password` to save a separate connection password, or omit it to enter the password when connecting. Account references point to a `ref` in this file's `passwords` list. A non-empty account `username` takes precedence over the session `username`; otherwise, the session username is used. Legacy `password_ref` follows the same username rule. Telnet also supports these account and password settings.
+
+`key` mode must provide `key_ref`. JSON import currently rejects `auth.mode: "agent"`; configure SSH Agent in the connection settings after importing if needed. All references are valid only within the current JSON file; after import, NyaTerm generates real local IDs.
+
+The sample also demonstrates session descriptions (`description`), tags (`tags`), local shell arguments (`shell_args`), Telnet keepalive intervals (`keep_alive_interval_secs`, in seconds, with `0` disabling keepalive), and serial flow control (`flow_control`: `none`, `software`, or `hardware`). All of these fields are optional. SSH defaults to port `22` and username `root`; Telnet defaults to port `23`.
+
+The `...` in the private key, passwords, and local paths are placeholders. Replace them before use; remove the corresponding session and `ssh_keys` entry if key authentication is not needed.
 
 :::warning
 Passwords and private keys in the JSON file are plaintext. Delete the file after importing, or at least treat it as a sensitive file.
@@ -351,24 +359,10 @@ NyaTerm maintains known-host records and offers three SSH host key policies:
 | Accept | Automatically accept and record new host keys |
 | Strict | Reject all unknown host keys |
 
-Known host records are stored in local storage at `~/.nyaterm/nyaterm.redb`; legacy `known_hosts` is imported on first launch.
+Known host records are stored in the local redb `known_hosts` document. Legacy `known_hosts` content from the old redb text-document path can be imported through the compatibility reader.
 
 If you operate in a stricter environment, verify the host key source before accepting it.
 
-## When should you choose SSH?
+## When to use SSH
 
-SSH is the right first choice when:
-
-- You need the file explorer or SFTP
-- You need OTP, jump hosts, proxies, or tunnels
-- You need remote resource monitoring
-- You want a saved connection you can reuse long term
-
-If you only want a local shell inside NyaTerm, use **Local Terminal** from [Session Types](./session-types) instead.
-
-:::tip Screenshot suggestion
-- Suggested image path: `/img/docs/session-types/ssh-advanced-form.png`
-- Show the SSH form with host, authentication, and the advanced area for proxy / jump host / OTP binding
-- Another good image path: `/img/docs/network/ssh-import-and-groups.png`
-- Show saved-connection groups and the import entry
-:::
+The file explorer / SFTP, OTP, jump hosts, proxies, tunnels, and remote host monitoring all require SSH — those capabilities exist only on SSH sessions. For a plain local shell, use [Local Terminal](./session-types#local-terminal).

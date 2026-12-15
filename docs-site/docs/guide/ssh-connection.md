@@ -1,7 +1,3 @@
----
-sidebar_position: 1
----
-
 # SSH 连接管理
 
 SSH 仍然是 NyaTerm 最完整的一类会话。除了基础登录外，SSH 连接还可以进一步挂接：
@@ -14,7 +10,7 @@ SSH 仍然是 NyaTerm 最完整的一类会话。除了基础登录外，SSH 连
 - 端口隧道
 - SSH 算法偏好
 
-如果你第一次接触 NyaTerm，通常建议先把 SSH 连接配置好，再去扩展文件、终端增强和网络能力。
+先把 SSH 连接配置好，再逐步接上文件传输、终端增强和网络能力。
 
 ## 创建 SSH 连接
 
@@ -41,27 +37,17 @@ NyaTerm 支持四种 SSH 认证方式：
 - **无认证（none）**
 - **SSH Agent**
 
-你可以直接选择已经保存的密码或私钥，而不必每次重复填写。
+先在 **登录身份** 中选择手动填写或已保存账户，再选择认证方式。账户有用户名时，界面只读显示实际登录的用户名；账户没有用户名时，填写当前连接的用户名。切回手动填写会恢复本次编辑中输入的用户名。
+
+密码来源按 **连接时询问 / 保存在此连接 / 使用账户密码** 排列。明确选择或更换账户时，密码认证会在账户有密码时使用账户密码，否则改为连接时询问；私钥、Agent 和无认证模式保持当前选择。切换认证方式或密码来源会保留本次输入，保存时只使用当前模式的配置。
+
+可以在账户选择器旁新建或编辑账户。新建后会自动选中，编辑已有账户后保留当前连接草稿。已选账户被删除时会显示错误，需要重新选择。RDP/VNC 的账户引用仅提供密码，用户名仍由连接独立填写。
 
 **无认证（none）** 适用于通过其他方式完成认证的主机（例如部分跳板机或网关流程，或接受空认证的服务器）。仅在目标主机确实不需要任何 SSH 层凭证时才使用。
 
-#### 密码认证
+密码认证用于临时测试机、还未发放私钥的环境，以及与 OTP 组合使用的账号。私钥认证用于日常运维、多台主机复用同一身份，以及需要配合跳板机或自动化流程的场景。
 
-适合：
-
-- 临时测试机
-- 还未发放私钥的环境
-- 与 OTP 联合使用的账号
-
-#### 私钥认证
-
-适合：
-
-- 日常远程运维
-- 多台主机复用同一身份
-- 需要配合跳板机或自动化流程的场景
-
-私钥和密码都可以在 **Security/Auth** 面板中统一管理。
+私钥和账户都在 **Security/Auth** 面板中统一管理。账户名称必填，用户名和密码至少保留一项。编辑时默认只显示密码保存状态；修改、移除及撤销都在点击“保存”后才写入，取消不会更改账户。查看原密码和复制密码分别操作，并沿用解锁流程。引用连接列表可以展开查看，账户变更在下次认证时生效。
 
 #### SSH Agent 认证
 
@@ -73,7 +59,7 @@ Agent endpoint 和 forwarding 开关属于设备本地连接配置。跨设备�
 
 ### 交互式认证请求
 
-当服务器要求额外的键盘交互输入、OTP 或重新认证时，NyaTerm 会通过专用 SSH 认证请求窗口收集信息，而不是把所有提示混在终端输出里。这样可以更清楚地区分：
+当服务器要求额外的键盘交互输入、OTP 或重新认证时，NyaTerm 用专用的 SSH 认证请求窗口收集信息，而不把提示混在终端输出里。窗口会区分这几种情况：
 
 - 普通密码 / 私钥认证
 - 键盘交互认证
@@ -86,15 +72,15 @@ Agent endpoint 和 forwarding 开关属于设备本地连接配置。跨设备�
 
 SSH 表单提供 **连接类型** 和 **终端类型** 设置。
 
-**标准服务器** 适合普通 Linux / Unix shell，会保留 SFTP 浏览、目录跟随、Shell 检测、Shell Integration、远程资源统计和自动图标识别等能力。
+**标准服务器** 用于普通 Linux / Unix shell，保留 SFTP 浏览、目录跟随、Shell 检测、Shell Integration、远程资源统计和自动图标识别。
 
-**网络设备** 适合交换机、路由器等非 Linux shell 的设备 CLI。选择后，NyaTerm 会在运行时关闭 SFTP 浏览、目录跟随、Shell 检测、Shell Integration、远程资源统计和自动图标识别，避免把设备 CLI 当作完整 shell 探测；这个选择不会改写已保存的 SFTP 选项。
+**网络设备** 用于交换机、路由器等非 Linux shell 的设备 CLI。选择后，NyaTerm 会在运行时关闭 SFTP 浏览、目录跟随、Shell 检测、Shell Integration、远程资源统计和自动图标识别，避免把设备 CLI 当作完整 shell 探测；这个选择不会改写已保存的 SFTP 选项。
 
 终端类型会影响 SSH 会话向远端声明的 `$TERM`，可在 `xterm-256color`、`xterm`、`vt100`、`vt220`、`ansi`、`linux` 之间选择。连接老旧设备或字符界面异常时，可以尝试更保守的终端类型。
 
 ## 高级配置
 
-SSH 表单的高级区域可以把连接从“能连上”扩展成“适合日常使用”的工作流配置。
+高级区域配置的是连接的工作流部分：代理、跳板机、转发、算法和登录后行为。
 
 ### 代理
 
@@ -132,7 +118,7 @@ Agent 转发会让远端进程能够通过 SSH 使用所选外部 Agent 或 NyaT
 
 如果目标主机不能直连，可以为当前 SSH 连接指定另一个已保存的 SSH 连接作为 **跳板机**。
 
-适合的场景：
+典型链路：
 
 - 先进入堡垒机，再访问内网服务器
 - 分环境隔离的生产网络
@@ -154,20 +140,18 @@ NyaTerm 会校验跳板机链路，阻止缺失引用和环路引用，避免连
 
 ### X11 转发
 
-X11 转发允许远端 Linux 图形程序通过 SSH 显示到本机。
+X11 转发允许远端 Linux 图形程序通过 SSH 显示到本机。在 SSH 连接配置中启用 X11 转发，并在 **设置 → 终端** 选择本地服务模式：
 
-NyaTerm 不内置 X server，用户需要自行安装并启动：
+- **Windows x64**：自动模式可按需安装官方 **X11 Server** 组件（VcXsrv）。每个 SSH 会话使用独立实例；关闭会话后回收实例。组件需经官方签名发布，未发布或下载失败时可选择继续普通 SSH。
+- **macOS**：自行安装 XQuartz 后，自动模式会检测并在需要时启动它。NyaTerm 不安装 XQuartz，也不会在关闭会话时退出系统服务。
+- **Linux**：使用当前桌面的 DISPLAY 和 XAUTHORITY，复用 Xorg/Xwayland；缺少服务时提示原因。
+- **外部模式**：自行管理 X Server。已有非空的「本地 X11 DISPLAY」配置在自动模式下仍优先使用，不会被覆盖。Windows ARM64 暂使用外部模式。
 
-- Windows: VcXsrv / Xming
-- macOS: XQuartz
-- Linux: Xorg / Xwayland
+内置 Windows 服务默认关闭系统剪贴板集成，可在设置中开启，修改仅对新实例生效。独立实例不等于操作系统沙箱；系统和外部 X Server 共享桌面和信任边界，只应向可信远端开放。启用 X11 时，“复用会话”会建立独立 SSH 连接。
 
-远端服务器需要：
+远端服务器须在 `sshd_config` 开启 `X11Forwarding yes` 并安装 `xauth`。不要手动覆盖远端 SSH 自动设置的 DISPLAY。内置组件保留认证和回环监听，不使用 `-ac`。
 
-- `sshd_config` 开启 `X11Forwarding yes`
-- 安装 `xauth`
-
-如果需要覆盖本机 DISPLAY，可以在 **设置 → 终端 → 本地 X11 DISPLAY** 中填写，例如 Windows 常用 `localhost:0`，Linux/macOS 常用 `:0`。
+组件安装、启用、禁用、卸载及手动更新在插件页面管理。X11 失败后可明确选择“不使用 X11，继续连接”，不会更改已保存连接的设置。
 
 ### SSH 算法偏好
 
@@ -216,7 +200,9 @@ NyaTerm 可以在同一条 SSH 连接上多路复用多个终端会话。向同�
 - 复制连接作为新模板
 - 重新连接已存在的会话来源
 
-如果你维护大量主机，建议用分组、图标和描述把“环境 / 项目 / 角色”区分开。
+新建连接默认只保存、不自动打开。打开 **设置 → 常规 → 新建连接后自动打开** 后，保存新连接会立即建立会话；编辑已有连接不受影响。
+
+主机数量多时，用分组、图标和描述区分环境、项目和角色。
 
 ## 临时 SSH 链接
 
@@ -225,68 +211,86 @@ NyaTerm 可以在同一条 SSH 连接上多路复用多个终端会话。向同�
 支持两种输入形式：
 
 - `ssh://user@host:port` 形式的 URL
-- `ssh://user:password@host:port` 形式的 URL；密码只用于本次临时 SSH 会话，不会保存
 - `ssh [-p port] [-l user] user@host` 形式的命令字符串
 
 约定与限制：
 
 - 默认用户名为 `root`，默认端口为 `22`
 - 使用密码认证，不带代理、跳板机、登录后命令或 X11
-- 出于安全考虑，只有 `ssh://` URL 可携带一次性密码；命令形式的内联密码（`user:pass@host`）以及 `-J`、`-L/-R/-D`、`-i`、`-o ProxyJump/ProxyCommand` 等不支持的选项会被拒绝
+- 出于安全考虑，所有 URL 和命令形式的内联密码（`user:pass@host`）都会被拒绝；`-J`、`-L/-R/-D`、`-i`、`-o ProxyJump/ProxyCommand` 等不支持的选项同样会被拒绝
 
 临时会话不会写入已保存连接：NyaTerm 会剥离连接 ID、代理、跳板机、登录后命令、X11 与算法偏好，因此它始终只是一次性会话。
 
 ## 外部调用与协议调用
 
-NyaTerm 也可以从浏览器、脚本、启动器或其他工具中打开连接链接。外部调用会把链接交给当前 NyaTerm 主窗口；如果应用尚未启动，启动参数中的链接也会在主窗口就绪后处理。
+可以从浏览器、脚本和启动器打开 SSH、Telnet 或本地终端。直接启动程序或打开外部连接时，默认恢复并激活最近使用的工作区窗口；没有可用窗口时创建窗口。`--reuse-window` 保持兼容，`--new-window` 显式创建独立工作区，并在新窗口中处理附带的连接。两个参数不能同时使用；冲突时整次调用会被拒绝，不打开连接或新建窗口。
 
-支持的入口：
+```powershell
+NyaTerm.exe
+NyaTerm.exe ssh://root@example.com:22
+NyaTerm.exe --reuse-window
+NyaTerm.exe --new-window
+NyaTerm.exe --new-window ssh://root@example.com:22
+NyaTerm.exe --local --cwd "C:\中文 目录"
+NyaTerm.exe --local "--cwd=C:\My Projects"
+```
 
-- 程序调用：把链接作为启动参数传给 NyaTerm，例如 `NyaTerm.exe ssh://root@example.com:22`
-- 本地终端调用：使用 `NyaTerm.exe --local`，或通过 `NyaTerm.exe --local --cwd "D:\Projects\foo"` 指定初始工作目录
-- 协议调用：通过系统 URL Scheme 打开 `ssh://`、`telnet://` 或 `nyaterm://` 链接
+进程尚未运行时，正常启动会恢复保存清单中的工作区窗口；`--new-window` 会在恢复后额外创建并激活一个窗口。全新安装没有历史工作区时只创建一个窗口。会话标签恢复开关不控制独立工作区窗口恢复。
 
-支持的链接格式：
+安装版的稳定版声明 `nyaterm`、`ssh`、`telnet` 协议，预览版只声明 `nyaterm-preview`。系统可能要求选择默认处理器。卸载仅移除仍指向当前安装的注册；便携包不会主动注册协议。
 
-- `ssh://user@host:port`
-- `ssh://user:password@host:port`；密码只用于本次 SSH 临时会话，不会保存
+支持的链接示例（预览版将自定义前缀替换为 `nyaterm-preview://`）：
+
+- `ssh://user@host:port?mode=terminal`
+- `ssh://user:password@host:port?mode=sftp`
 - `telnet://host:port`
-- `nyaterm://connect/ssh?host=host&port=22&username=user`
+- `nyaterm://connect/ssh?host=host&port=22&username=user&mode=standard`
 - `nyaterm://connect/telnet?host=host&port=23`
-- `nyaterm://connect/local`
-- `nyaterm://connect/local?cwd=<urlencoded-path>`
+- `nyaterm://connect/local?cwd=C%3A%5CMy%20Projects`
 
-处理规则：
+SSH 默认用户名为 `root`、端口为 `22`；Telnet 默认端口为 `23`。支持 IPv6（例如 `ssh://user@[2001:db8::1]:2222`），协议名称不区分大小写。用户名、密码和查询值按 UTF-8 百分号编码，严格解码一次，例如 `user%40realm` 和 `p%40ssword`。`--cwd PATH` 和 `--cwd=PATH` 仅配合 `--local` 使用；目录不能为空，连接后台验证存在性与访问权限，不将路径当作启动命令。
 
-- SSH 默认用户名为 `root`，默认端口为 `22`；Telnet 默认端口为 `23`
-- 本地终端外部调用不会匹配或创建已保存连接；`cwd` 只控制初始工作目录，不支持执行任意启动命令
-- NyaTerm 会优先匹配同协议、同主机、同端口的已保存连接；SSH 链接显式写了用户名时，还会按用户名精确匹配
-- 如果匹配到多个已保存连接，会弹出选择窗口；如果没有匹配项，会按临时连接打开
-- 带一次性密码的 `ssh://` 链接始终作为临时连接处理，避免把外部传入的密码绑定到已保存连接
-- `nyaterm://` 链接不接受 `password`、登录后命令、代理、跳板机、端口转发或私钥参数；需要这些能力时，请先保存连接后再打开
+SSH 的 `mode` 可选：
+
+| 模式 | 行为 |
+| --- | --- |
+| `standard` | 普通 SSH；服务器拒绝 shell 但支持 SFTP 时降级为文件会话。 |
+| `terminal` | 仅终端，不启动 SFTP、目录跟随或远程监控；shell 不可用时连接失败。 |
+| `sftp` | 认证并验证 SFTP 后进入文件浏览，不请求 PTY/shell，不执行登录后命令，不启用终端 AI 执行、X11、agent forwarding 或远程监控。已保存连接禁用 SFTP 时会报错。 |
+
+未指定模式时保持普通 SSH。运行模式仅影响本次会话，重连、复制、窗口间移动和已保存连接的启动恢复保留该模式，不回写连接配置；旧恢复数据按普通模式处理，不支持的模式会保留原值并跳过恢复。
+
+不含密码的链接优先匹配同协议、规范化主机和端口的已保存连接；SSH 显式用户名还需精确匹配。唯一匹配直接使用，多匹配时弹窗选择已保存连接、临时连接或取消。已保存的有效登录后命令仍需确认，SFTP 模式不会执行该命令。取消只结束当前请求。
+
+一次性密码仅允许放在 `ssh://` 用户信息中。带密码的链接始终创建临时会话，不匹配或修改已保存凭据；密码仅驻留当前进程供重连使用，不进入恢复、备份或同步数据。应用重启后需要重新认证。链接可能进入调用工具或浏览器的历史记录，请按敏感信息处理。
+
+链接不允许传入启动命令、代理、跳板机、私钥和转发配置；未知或重复参数、非法端口和非法编码均被拒绝。批量调用逐项处理，某个链接无效不会阻止其他合法链接；最多处理 16 项连接意图，每项参数最长 4 KiB。重复连接请求在 500ms 内去重；显式新建窗口仍会执行。请求会等待启动、恢复和解锁完成，其他弹窗占用时排队；窗口关闭会取消其剩余请求。
 
 ## 会话输入同步
 
-需要同时对多台主机执行相同操作时，可以使用 **会话输入同步组**，把在一个终端里输入的内容广播到多个会话。
+需要同时对多台主机执行相同操作时，用 **同步输入组** 把一个终端里的输入广播到多个会话。它不限于 SSH，串口会话同样可以加入。
 
-- 在同步组管理对话框中创建命名的、带颜色的同步组，并把当前存活的会话加入组中
-- 组可以整体启用 / 停用，也可以对单个会话单独暂停
-- 组内某个会话处于启用状态时，你在其中一个终端的按键会镜像到组内其他未暂停的会话；命令预览与历史记录只在你实际输入的原始会话上生成
-- 底部 **发送命令** 面板提供目标选择：当前会话、全部会话，或某个具体的 `分组: <名称>`；分组目标会自动按会话类型（串口与 shell）过滤，并排除已暂停或重复的会话
-
-同步组是运行时状态，不会被持久化，应用重启后需要重新建立。
+配置方式、筛选、广播控制和发送命令面板见 [工作区与布局 → 同步输入组](./layout-and-workspace#同步输入组)。
 
 ## 导入其他客户端的会话
 
 NyaTerm 支持导入其他客户端的会话配置，目前可导入：
 
 - **Xshell**（`.xts`）
-- **MobaXterm**（`.mxtsessions`）
+- **MobaXterm**（`.mxtsessions` 或 `MobaXterm.ini`）
 - **WindTerm**（`.sessions`）
 - **SecureCRT**（`.xml`）
 - **FinalShell**（`conn` 目录）
 - **Termius**（本机 IndexedDB）
 - **NyaTerm JSON**（`.json`）
+
+### 从 MobaXterm 导入
+
+选择会话导出文件或完整的 `MobaXterm.ini` 配置。配置中的加密凭据会一并读取；需要主密码时，输入 **MobaXterm 主密码**，也可选择 **跳过加密凭据** 继续导入会话。主密码错误或凭据损坏时可以重试或取消，确认前不会保存连接。
+
+可额外选择 `MobaXterm Stored Passwords.txt` 明文密码文件，其匹配结果优先于配置内的凭据。配置中的命名凭据按会话引用关联，连接密码按地址和用户名关联；无法确定匹配关系的凭据会跳过并在结果中提示。
+
+仅保存在 Windows 注册表中的密码不会从配置文件中导入。整文件加密的导出不在支持范围内。
 
 ### 从 Termius 导入
 
@@ -298,7 +302,7 @@ NyaTerm 支持导入其他客户端的会话配置，目前可导入：
 
 ### 从 NyaTerm JSON 导入
 
-如果你需要批量整理连接清单，可以选择 **NyaTerm JSON** 并导入一个 `.json` 文件。这个格式适合从脚本、资产清单或其他系统生成会话数据。
+选择 **NyaTerm JSON** 可以导入一个 `.json` 文件，用于从脚本、资产清单或其他系统批量生成会话数据。
 
 示例文件：[session-import-sample.json](/examples/session-import-sample.json)
 
@@ -306,7 +310,7 @@ JSON 顶层字段：
 
 - `version`：当前为 `1`
 - `groups`：要预先创建的会话分组，使用 `path` 表示层级
-- `passwords`：可复用的已保存密码条目，使用 `ref` 在本文件内引用
+- `passwords`：可复用的已保存账号条目，包含 `name`、`password` 和可选的 `username`，使用 `ref` 在本文件内引用；为兼容旧格式，字段名仍为 `passwords`
 - `ssh_keys`：可复用的已保存私钥条目，使用 `ref` 在本文件内引用
 - `sessions`：要导入的会话列表
 
@@ -316,17 +320,25 @@ JSON 顶层字段：
 - `local_terminal`
 - `telnet`
 - `serial`
-- `rdp`
+
+当前 JSON 导入不支持 `rdp`、`vnc` 或 `adb`。
 
 SSH 认证支持：
 
 - 直接密码：`"auth": { "mode": "password", "password": "replace-me" }`
-- 已保存密码：`"auth": { "mode": "password", "password_ref": "prod-root-password" }`
+- 已保存账号的用户名和密码：`"auth": { "mode": "password", "account_ref": "prod-root-password", "password_source": "account" }`
+- 已保存账号的用户名、连接独立密码：`"auth": { "mode": "password", "account_ref": "prod-root-password", "password_source": "connection", "password": "replace-me" }`
+- 旧版已保存密码引用（仍兼容）：`"auth": { "mode": "password", "password_ref": "prod-root-password" }`
 - 已保存密钥：`"auth": { "mode": "key", "key_ref": "ops-ed25519" }`
-- SSH Agent：`"auth": { "mode": "agent" }`
 - 无认证：`"auth": { "mode": "none" }`
 
-`password` 与 `password_ref` 二选一；`key` 模式必须提供 `key_ref`。`agent` 模式不会导入私钥，只会在连接时使用当前设备可用的 SSH Agent。`ref` 只在当前 JSON 文件内有效，导入后 NyaTerm 会生成真实的本地 ID。
+省略 `password_source` 时，密码认证要求 `password` 与 `password_ref` 二选一。设为 `account` 时，必须提供 `account_ref`，不能同时提供 `password` 或 `password_ref`；设为 `connection` 时，不能提供 `password_ref`，可用 `password` 保存连接独立密码，省略则连接时输入。账号引用指向本文件 `passwords` 中的 `ref`；账号的 `username` 非空时使用该用户名，否则使用会话的 `username`。旧版 `password_ref` 同样遵循此用户名规则。Telnet 也支持这些账号和密码配置。
+
+`key` 模式必须提供 `key_ref`。当前 JSON 导入不接受 `auth.mode: "agent"`；如需 SSH Agent，请在导入后通过连接设置配置。所有 `ref` 只在当前 JSON 文件内有效，导入后 NyaTerm 会生成真实的本地 ID。
+
+样例还展示了会话说明 `description`、标签 `tags`、本地终端参数 `shell_args`、Telnet 保活间隔 `keep_alive_interval_secs`（单位为秒，`0` 表示禁用）和串口流控 `flow_control`（`none`、`software` 或 `hardware`）。这些字段均可省略。SSH 默认端口为 `22`、用户名为 `root`，Telnet 默认端口为 `23`。
+
+私钥内容中的 `...`、密码及本地路径均为占位值，使用前请替换为实际值；未使用密钥认证时可删除对应会话和 `ssh_keys` 条目。
 
 :::warning
 JSON 文件中的密码和私钥是明文。导入后请删除该文件，或至少按敏感文件方式保存。
@@ -349,17 +361,10 @@ NyaTerm 会为 SSH 主机维护已知主机记录，并提供三种主机密钥�
 | 接受 | 自动接受并记录新的主机密钥 |
 | 严格 | 拒绝所有未知主机 |
 
-已知主机记录保存在 `~/.nyaterm/nyaterm.redb` 的本地存储中；旧版 `known_hosts` 会在首次启动时迁入。
+已知主机记录保存在本地 redb 的 `known_hosts` 文本文档中；旧版 redb 文本文档中的 `known_hosts` 内容会按兼容路径导入，不承诺扫描任意文件系统位置的旧文件。
 
-如果你对安全要求较高，建议至少在生产环境中确认主机密钥来源，再决定是否接受。
+生产环境应先确认主机密钥来源，再决定是否接受。
 
-## 什么时候该用 SSH，而不是其他会话类型？
+## 什么时候用 SSH
 
-优先使用 SSH 的典型场景是：
-
-- 你需要远程文件浏览器或 SFTP
-- 你需要 OTP、跳板机、代理、隧道
-- 你需要远程资源监控
-- 你希望把连接长期保存下来复用
-
-如果你只是想在 NyaTerm 里开一个本地 shell，请改用 [会话类型](./session-types) 里的 **本地终端**。
+需要远程文件浏览器 / SFTP、OTP、跳板机、代理、隧道或远程主机监控时都必须用 SSH——这些能力只在 SSH 会话上存在。只想开一个本机 shell 时用 [本地终端](./session-types#本地终端)。

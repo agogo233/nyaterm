@@ -1,7 +1,3 @@
----
-sidebar_position: 5
----
-
 # Tunnels, Proxy, and Jump Hosts
 
 NyaTerm separates network-related features into three layers:
@@ -33,7 +29,7 @@ Each proxy configuration can store:
 
 ### ProxyCommand
 
-ProxyCommand is useful when you already have a command-line proxy, gateway, or corporate network helper. NyaTerm replaces OpenSSH-style placeholders in the command template:
+ProxyCommand reuses an existing command-line proxy, gateway, or corporate network helper. NyaTerm replaces OpenSSH-style placeholders in the command template:
 
 | Placeholder | Meaning |
 |-------------|---------|
@@ -48,9 +44,9 @@ Example:
 nc -X connect -x jump.example.com:1080 %h %p
 ```
 
-If your environment depends on a custom gateway, bastion command, or local proxy program, save it as a ProxyCommand profile and select it from the advanced section of an SSH connection.
+If your environment depends on a custom gateway, bastion command, or local proxy program, save it as a ProxyCommand profile and select it from the connection's network configuration page.
 
-Proxies are managed centrally in the Network panel, then selected from the advanced section of an SSH connection.
+Proxies are managed centrally in the Network panel. SSH, Telnet / Raw TCP, RDP, and VNC connections can select them from their network configuration page.
 
 Typical use cases:
 
@@ -60,7 +56,7 @@ Typical use cases:
 
 ## Jump hosts
 
-A jump host is SSH-specific. It does not replace a proxy. Instead, it uses another saved SSH connection as the intermediate entry point.
+A jump host uses another saved SSH connection as the intermediate entry point and can forward SSH, Telnet / Raw TCP, RDP, and VNC connections.
 
 Typical use cases:
 
@@ -74,6 +70,14 @@ In the SSH connection advanced section, you can pick an existing saved SSH conne
 - Recursive relationships are rejected so connections cannot loop forever
 - Multi-hop designs should stay as clear one-way chains, for example `local -> bastion -> internal host`
 
+### Telnet / Raw TCP
+
+Select a proxy or SSH jump host on the connection's network configuration page. Keep the target host and port set to the final device's address, for example `192.168.1.100:23`. Raw TCP mode uses the same network configuration.
+
+When both a proxy and a jump host are selected, the jump host takes priority and this connection's proxy is not used. If the jump host also needs a proxy, configure it on that jump host's SSH connection. Multi-hop chains use each jump host connection's settings.
+
+SSH encrypts the connection from the client to the jump host; the connection from the jump host to the Telnet / Raw TCP device remains unencrypted. ProxyCommand has no standard protocol for confirming the remote connection. Once the command and its pipes are established, startup is considered successful; a command exit or broken pipe ends the session.
+
 ## Tunnels
 
 NyaTerm provides a dedicated tunnel management area in the Network panel, so port mappings can be saved and reused instead of retyped as one-off commands.
@@ -86,7 +90,7 @@ NyaTerm provides a dedicated tunnel management area in the Network panel, so por
 
 ### Local tunnel
 
-A local tunnel binds a local listening port and forwards traffic to a remote target. It is useful for:
+A local tunnel binds a local listening port and forwards traffic to a remote target. Use it to:
 
 - Accessing internal databases
 - Opening web consoles that are only reachable from the remote host
@@ -94,14 +98,14 @@ A local tunnel binds a local listening port and forwards traffic to a remote tar
 
 ### Remote tunnel
 
-A remote tunnel binds a port on the remote side and forwards it back to a local service. It is useful for:
+A remote tunnel binds a port on the remote side and forwards it back to a local service. Use it to:
 
 - Temporarily exposing a local service to the remote environment
 - Reverse debugging or temporary integration work
 
 ### Dynamic tunnel
 
-A dynamic tunnel creates a local SOCKS5 proxy port. It is useful for:
+A dynamic tunnel creates a local SOCKS5 proxy port. Use it to:
 
 - Pointing a browser or tool at an SSH-backed proxy temporarily
 - Quickly building an outbound path through SSH
@@ -150,10 +154,3 @@ This turns network setup into something reusable and visible instead of a collec
 - Create the SSH connection
 - Save a local tunnel such as `localhost:15432 -> db.internal:5432`
 - Then access the database locally via `127.0.0.1:15432`
-
-:::tip Screenshot suggestion
-- Suggested image path: `/img/docs/network/network-panel.png`
-- Show the proxy and tunnel tabs in the Network panel
-- Another good image path: `/img/docs/network/tunnel-dialog.png`
-- Show tunnel type, local listening port, target host, and auto-open options
-:::

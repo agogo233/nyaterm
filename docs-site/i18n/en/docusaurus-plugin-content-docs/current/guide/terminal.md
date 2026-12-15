@@ -1,10 +1,6 @@
----
-sidebar_position: 3
----
-
 # Terminal Features
 
-NyaTerm's terminal experience is designed around high-frequency local and remote work inside one workspace. It is built on xterm.js, but the practical experience goes beyond a terminal canvas: search, command history, suggestions, optional enhancements, recording, and SSH-aware helpers are all part of it.
+This page covers terminal basics, command history and suggestions, the optional enhancements, SSH-specific helpers, and session recording.
 
 ## Core operations
 
@@ -29,15 +25,18 @@ In **Settings → Interaction**, you can also adjust:
 
 ### Scrollback, fonts, and zoom
 
-- The default scrollback buffer keeps **10000 lines**
+- The default scrollback buffer keeps **5000 lines**, adjustable from **100 to 100000**
 - You can customize font family, font size, normal font weight, bold font weight, cursor style, and cursor blink
 - Use the menu or keyboard shortcuts to zoom in, zoom out, or reset zoom; the terminal root coordinates zoom handling so nested workspaces do not process it twice
-- **Hardware acceleration** is optional and is **not enabled by default**; you can toggle it manually in **Settings → Terminal** if you want to compare rendering behavior
+- **Hardware acceleration** is enabled by default; turn it off in **Settings → Terminal** when diagnosing rendering or driver issues
 
 ### Paste and input compatibility
 
-- Terminal settings can control image path pasting, which is useful when you want to pass screenshot or local image paths to command-line tools
+- **Multi-line paste prompt** is on by default. Pasting multi-line text first opens a review window where you can paste directly, send line by line, or cancel
+- Terminal settings can control image path pasting, so you can pass screenshot or local image paths to command-line tools
+- **Allow OSC 52 clipboard writes** controls whether remote applications can write to your local clipboard through terminal output. It lets remote tmux or vim copy straight to your machine, at the cost of giving remote processes the ability to write your local clipboard
 - On macOS, enable the IME compatibility option in **Settings → Interaction** if composition text, candidate windows, or special key behavior feels wrong
+- On macOS, enable **Treat Option as Meta/Alt** in **Settings → Interaction** if you want `Option+f` to send `ESC` plus the key instead of typing `ƒ`
 - In interactive programs such as vim, less, or top, NyaTerm suppresses command suggestions so history completions do not interfere with the program's own input handling
 
 ## Command history and suggestions
@@ -62,32 +61,81 @@ NyaTerm provides two related helpers for session workflows.
 
 ### Input suggestions
 
-While typing, NyaTerm can suggest commands based on history. This is useful for repeated operational commands, build commands, and troubleshooting scripts.
+While typing, NyaTerm suggests commands based on history. In **Settings → Interaction**, you can enable suggestions and set the minimum and maximum history command lengths. Length filters select completion candidates while preserving history records.
 
-## AI Assistant from the terminal
+### Path completion
 
-NyaTerm can invoke AI workflows directly from terminal context instead of forcing you to copy text into a separate tool.
+For input such as `cd /var/lo`, `~/`, or a relative path, directory results join the popup when ready. History, flags, and subcommands appear without waiting for directory I/O.
 
-### Common entry points
+- Available for local POSIX shells with shell integration evidence and SSH sessions with SFTP enabled. Windows local paths, ADB, and shell-only file backends are currently unsupported.
+- Submitting a command suspends path completion until a fresh prompt identifies the original shell instance, user, and HOME. This also covers `sudo -i`, `su -`, nested SSH, and aliases that enter another environment. Ordinary completion remains available when file context is unknown.
+- Each query reads at most 20,000 directory entries and 4 MiB of filenames. Large directories may produce incomplete results. Completion does not resolve link targets or user/group names; directory-only suggestions omit symlinks whose target type is unknown.
+- When a right prompt cannot be distinguished from leftover input, automatic filling waits for unambiguous input evidence.
 
-- **Explain recent output** when you want the latest terminal activity summarized immediately
-- **Explain selected text** for a highlighted log fragment or command result
-- **Analyze error** when terminal output already contains a failure you want help with
-- **Generate command** when you want AI to propose the next step from the current session context
+### Custom completion specs
 
-### Inline terminal capture
+The built-in command, subcommand and flag completion can be extended or overridden with your own specs, for internal tools or personal scripts.
 
-During Agent execution, NyaTerm can capture AI command execution events and show a compact inline preview of command output close to the terminal workflow.
+Put `*.json` files in the `completions/` folder inside the configuration directory (next to the settings files):
 
-The amount of inline output is controlled by `Terminal Output Lines` in **Settings → AI → Agent Settings**:
+```json
+{
+  "version": 1,
+  "roots": [
+    {
+      "token": "deploy",
+      "description": "Ship a release",
+      "children": [
+        {
+          "token": "staging",
+          "description": "Deploy to staging",
+          "flags": [
+            { "long": "force", "short": "f", "description": "Skip checks" },
+            { "long": "env", "takes_value": true, "values": ["blue", "green"] }
+          ]
+        }
+      ]
+    },
+    {
+      "token": "ls",
+      "flags": [{ "long": "all", "short": "a", "description": "Show hidden entries" }]
+    }
+  ]
+}
+```
 
-- `Terminal Output Lines` sets how many output lines are shown after each AI-executed command
-- Set it to `0` to disable inline terminal previews
-- This setting changes the AI workflow feedback, not the underlying shell execution itself
+- Commands and subcommands with the same name are merged; a flag with the same name **overrides** the built-in one, and everything else built in stays.
+- Files apply in file-name order, and later files win.
+- Edits take effect within a few seconds without a restart; removing a file restores the built-in completion.
+- Each file is limited to 1 MiB, at most 64 files and 8 MiB total are read, and only regular `.json` files are used (symlinks are not followed).
+- An invalid file is skipped. The log records only the reason. Loading runs on a separate background thread without delaying ordinary completion queries.
+- Command, flag and value names may only contain letters, digits and `- _ . : / + @ , % = \`. Control characters are removed from descriptions, which are cut to 256 characters.
+
+The directory is read on a separate background worker. Scans above 4,096 entries or temporarily unreadable directories retain the last successful catalog.
+
+## Invoking AI from the terminal
+
+The terminal context menu offers these AI entry points, each carrying the current session context automatically:
+
+- **Generate command** — describe the goal and let AI produce a command card
+- **Explain recent output** — send the session's latest terminal output to AI without copying logs by hand
+- **Explain selected text** — explain a highlighted log fragment, error, or snippet
+- **Analyze error** — hand the error context to AI for a fix suggestion
+- **Fix selected text** — derive the next command from a selected error
+
+During Agent execution, an output summary appears inline near the terminal. The line count is controlled by `Terminal Output Lines` in **Settings → AI → Agent Settings**; set it to `0` to disable it.
+
+Modes, command cards, risk control, and provider/model configuration are documented in [AI Assistant](./ai-assistant).
+
+## Command risk assessment
+
+Commands you type manually go through the same risk assessment. When a rule matches, a prompt shows the risk level, why it matched, and a safer alternative; you can proceed anyway or switch to the alternative.
+
+This requires **Command risk checking** in **Settings → AI**. The four tiers and how they are decided are documented in [AI Assistant → How the risk level is decided](./ai-assistant#how-the-risk-level-is-decided).
 
 ## Optional terminal enhancements
 
-These features are intentionally opt-in rather than enabled all at once.
+All of the following are off by default; enable what you need.
 
 ### Line numbers and timestamp gutter
 
@@ -96,7 +144,7 @@ In **Settings → Terminal**, you can enable:
 - **Show line numbers**
 - **Show timestamps**
 
-When enabled, a gutter appears on the left side of terminal output. It is especially useful for long logs, command output, and recorded sessions.
+When enabled, a gutter appears on the left side of terminal output, which helps when reading long logs, command output, or a recorded session.
 
 ### Action links
 
@@ -111,6 +159,17 @@ Notes:
 - First enable **Action Links** in **Settings → Terminal**
 - Opening a link requires **Ctrl / Cmd + click** to avoid conflicts with normal text selection
 - The three matcher groups can be enabled or disabled separately
+- With **Insert commands into terminal** enabled, Ctrl/Cmd+click and command items in the action menu insert the command into the input line instead of running it; opening links, copy and paste are unchanged
+
+### Terminal row zebra stripes
+
+**Terminal row zebra stripes** is on by default. Enabling it highlights the shell input region and the row you click, which helps locate the current input position in dense output.
+
+When enabled, the **Alternate by row** sub-switch (off by default) replaces shell input shading with alternating backgrounds across input and output display rows. Soft-wrapped rows alternate individually; with wrapping disabled, each complete line alternates. The clicked row still takes priority. Turning off the main switch preserves the sub-switch preference.
+
+### Low latency mode
+
+**Low latency mode** is off by default. Enabling it temporarily skips command suggestions, keyword highlighting, and action-link enrichment to keep terminal input and scrolling on the shortest path. Useful during high-throughput output or on high-latency links, at the cost of disabling the other enhancements on this page while it is on.
 
 ### Keyword highlighting
 
@@ -164,11 +223,9 @@ When a session produces too much output too quickly, NyaTerm can enter a tempora
 
 During that period, the app temporarily suppresses some expensive decorations and reports how many queued characters were skipped. Once pressure drops, normal rendering resumes. This is mainly intended for log storms or constantly streaming output.
 
-### Large-output drain
+### Large-output handling
 
-Terminal output now passes through a batched drain before it is written to xterm.js. During high-throughput situations such as `tail -f`, build logs, or load-test output, this helps preserve input responsiveness, scrolling, and search behavior.
-
-This is not a setting you need to enable. It is the default terminal output pipeline and works together with large-output protection, line-number / timestamp gutters, and command suggestions.
+Terminal output is processed in batches before the screen is updated. This helps preserve input responsiveness, scrolling, and search during `tail -f`, build logs, and other high-throughput output; it is enabled by default and requires no setting.
 
 ## SSH-specific helpers
 
@@ -176,76 +233,15 @@ This is not a setting you need to enable. It is the default terminal output pipe
 
 For SSH sessions, you can configure a Keep-Alive interval in **Settings → Terminal**:
 
-- Default is **60 seconds**
+- Default is **30 seconds**, adjustable from **0 to 600 seconds**
 - Set it to `0` to disable it
 - Useful for reducing idle disconnects on long-lived sessions
 
-### Remote host monitoring panels
+The same group also has a **Keep-alive mode** with **Disabled**, **Compatible**, and **Strict**. The current SSH runtime gives **Strict** the same transport behavior as **Compatible**; the option only records configuration intent.
 
-NyaTerm provides four right-side monitoring panels for SSH sessions: **Resource Monitor**, **GPU Monitor**, **Process Manager**, and **Docker Manager**. They share some behavior:
+### Remote host monitoring
 
-- They only make sense for an **SSH session**, and bind only to a genuinely active SSH session
-- Each is shown or hidden by its own toggle in **Settings → Terminal**; turning a toggle off also hides its activity-bar icon
-- Poll intervals are adjustable, ranging from **3 to 120 seconds**
-- A panel stops refreshing after several consecutive polling failures, to avoid repeatedly hitting an unsupported host
-
-#### Resource Monitor
-
-Remote resource monitoring is on by default. To see data, both of these must be true:
-
-1. The current tab is an **SSH session**
-2. **Show Remote Resource Stats** is enabled in **Settings → Terminal**
-
-When enabled, the **Resource Monitor** icon appears in the right activity bar and the panel polls the host on the configured interval. The default interval is **3 seconds**, and you can change it manually.
-
-The panel displays:
-
-- Hostname, OS, architecture, uptime
-- Load average
-- CPU usage
-- Memory usage
-- Network throughput
-
-#### GPU Monitor
-
-The **GPU Monitor** panel shows NVIDIA GPU status on the remote host. It is off by default; enable **Show GPU Monitor** in **Settings → Terminal** (default poll interval 3 seconds).
-
-The panel displays:
-
-- Driver version and CUDA version
-- Summary: GPU count, highest utilization, memory usage, highest temperature
-- Per-GPU card: index, model, performance state (pstate), utilization and memory bars; expand for UUID, temperature, power draw, fan speed, and free memory. Utilization above **70% / 90%** is color-coded differently
-- A searchable GPU process list (filter by PID, GPU index, user, or process name), sorted by GPU memory used
-
-If the remote host has no NVIDIA GPU or is missing `nvidia-smi`, the panel shows a matching empty state.
-
-#### Process Manager
-
-The **Process Manager** panel shows a live process list from the remote host. It is off by default; enable **Show Process Manager** in **Settings → Terminal** (default poll interval 5 seconds).
-
-Key capabilities:
-
-- Total process count and a search box (filter by PID, user, state, command, or full command line)
-- Adaptive layout that adds or drops columns based on panel width; sort by process name, PID, CPU%, MEM%, or user
-- Expand a process for PID/PPID, user, state, CPU%, memory%, RSS, elapsed time, and the full command line, plus adjusting the nice value (`-20` to `19`) and clicking **Apply** (renice)
-- A row action menu to copy the PID or command, or send `TERM` / `HUP` / `STOP` / `CONT` signals; `KILL` first opens a confirmation dialog showing the `kill` command
-
-If the remote host does not support process queries, the panel shows a distinct message.
-
-#### Docker Manager
-
-The **Docker Manager** panel manages Docker on the remote host. It is off by default; enable **Show Docker Manager** in **Settings → Terminal** (default poll interval 10 seconds).
-
-Key capabilities:
-
-- Overview: running / stopped container counts and image count, with the Docker engine version in the header
-- Global search plus tabs for containers, images, volumes, networks, and Compose (when available); extra tabs collapse into a **More** dropdown
-- **Containers**: a state-sorted virtualized list; a row menu views logs (runs `docker logs -f` in the terminal), enters the container (opens a shell), starts / stops / restarts / kills (confirm) / removes (confirm); clicking a row opens a live-refreshing details dialog
-- **Images / Volumes / Networks**: fetched on demand, each row supports removal (confirm)
-- **Compose**: lists projects; expand to lazily load services; supports project-level up / restart / down and service-level logs / enter / up / stop / restart
-- The **More** menu offers `docker system prune` (destructive, confirmed)
-
-Logs and enter-container actions run in the real terminal session; remove, kill, Compose down, prune, and other destructive operations route through a confirmation dialog showing the exact command.
+SSH sessions can open five monitoring panels on the right: Resource Monitor, NVIDIA GPU Monitor, Ascend NPU Monitor, Process Manager, and Docker Manager. Their toggles, defaults, poll intervals, and capabilities are documented in [Remote Host Monitoring](./remote-monitoring).
 
 ## Translation and online search
 
@@ -254,39 +250,28 @@ After selecting text in the terminal, you can use the context menu to:
 - Send the selection to an online search engine
 - Open a translation dialog with an enabled translation provider
 
-Provider visibility depends on settings:
+### Search engines
 
-- **Google** and **Microsoft** work without extra credentials
-- **DeepL / Baidu / Alibaba / Youdao** appear after you enter credentials in **Settings → Translation**
+In **Settings → Search**, you can maintain a custom search engine list, with per-engine:
 
-## Recording and workflow combinations
+- Name
+- URL template (using `%s` as the placeholder)
+- Icon
+- Whether it appears in the search menu
 
-NyaTerm supports session recording, which is useful for:
+### Translation providers
 
-- Preserving troubleshooting steps
-- Sharing a reproducible path with teammates
-- Capturing terminal examples with visible timing
+**Google** and **Microsoft** work out of the box; **DeepL**, **Baidu**, **Alibaba**, and **Youdao** only appear in the menu after you enter credentials in **Settings → Translation**. See [Translation](./translation) for the full description.
 
-In **Settings → Transfer**, you can also tune recording behavior:
+## Session recording
 
-- **Auto-start recording**: begin recording as soon as a session opens, so you never forget to start it for sessions you always want captured
-- **Include timestamps**: write timestamps into the saved transcript, which helps with auditing or correlating output with wall-clock time
+`Ctrl / Cmd + Shift + R` starts or stops recording the active session, writing terminal output to a log file.
 
-You can also configure recording on individual saved connections. This is useful when a policy belongs to the connection itself, such as "always record production bastion sessions" or "do not record this lab device", instead of deciding manually after each session opens.
+Recordings go to the system download directory by default. **Settings → Transfer** has a separate **Recording path** so archived transcripts stay apart from ordinary downloads.
 
-If you are preparing screenshots or demos, a good combination is:
+The same group has two more recording options:
 
-- Line numbers / timestamp gutter
-- Keyword highlighting
-- Action links
-- Command history
-- Resource monitor
+- **Auto-start recording** — record as soon as a session opens, with no manual trigger
+- **Include timestamps** — write timestamps into the transcript so output can be correlated with wall-clock time
 
-That usually gives a more realistic screenshot than showing one toggle in isolation.
-
-:::tip Screenshot suggestion
-- Suggested image path: `/img/docs/terminal/gutter-line-numbers-timestamps.png`
-- Enable line numbers and timestamps in **Settings → Terminal**, then run `scripts/demo-terminal-gutter.sh`
-- Another good image path: `/img/docs/terminal/action-links-and-highlights.png`
-- Enable action links and keyword highlighting, then run `scripts/demo-terminal-output.sh` and `scripts/demo-action-links.sh`
-:::
+Recording options can also be set on an individual saved connection, which binds a policy like "always record production bastion sessions" to the connection itself instead of deciding after each session opens.

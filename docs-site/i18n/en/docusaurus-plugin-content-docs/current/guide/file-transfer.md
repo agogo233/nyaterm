@@ -1,10 +1,6 @@
----
-sidebar_position: 2
----
-
 # SFTP File Transfer
 
-NyaTerm's remote file workflow is built on top of SSH sessions. That means the **file explorer, SFTP transfers, and local-edit-then-upload-back workflow** are only available in SSH sessions. Local Terminal, Telnet, and Serial do not expose this set of features.
+SSH sessions support **remote file browsing, SFTP transfers, and local editing with upload back to the server**.
 
 ## File explorer
 
@@ -34,7 +30,19 @@ From the file list or the context menu, you can perform:
 | Properties | View size, timestamps, UID/GID, permissions, and more |
 | New File / Folder / Symlink | Create entries directly in the current directory; symlinks use OpenSSH-compatible handling |
 
-The **Open** action is not just a preview. It prepares the round-trip editing flow.
+Use **Open** to edit a file locally and upload changes back to the server.
+
+## Selection and bulk operations
+
+The file explorer supports the selection model you would expect from a file manager:
+
+- Click to select a single entry
+- `Ctrl / Cmd` for multi-select
+- `Shift` for range select
+- `Ctrl / Cmd + A` to select every entry in the current directory
+- `Delete` to delete the current selection
+
+With multiple entries selected, the toolbar's **Download** and **Delete** act on the whole selection. Opening the context menu on an already-selected entry while multi-selecting also applies the bulk actions to the entire selection.
 
 ## Uploads and downloads
 
@@ -141,6 +149,12 @@ Note that the controls available for Zmodem transfers differ from regular SFTP t
 
 This is because the Zmodem protocol is driven directly by both ends of the terminal; NyaTerm only handles progress display and file selection, and does not intervene in the protocol's own pause/resume behavior.
 
+## trzsz transfer (`trz` / `tsz`)
+
+NyaTerm also supports in-terminal trzsz transfers. Run `tsz` on the remote side to download files, or `trz` to upload files; directory uploads open a local directory picker. These transfers appear in the queue with progress information.
+
+trzsz, like Zmodem, is driven by the terminal protocol and is not a replacement for SFTP file operations. Use it when SFTP is unavailable but the remote host provides the trzsz commands. Pause, resume, and retry behavior follows the active protocol session and should not be treated like an SFTP queue job.
+
 ## Sync with terminal paths
 
 The file explorer can work together with the current SSH terminal path:
@@ -148,7 +162,7 @@ The file explorer can work together with the current SSH terminal path:
 - **Manual Sync** — jump the explorer to the terminal's current directory
 - **Auto Sync** — automatically follow when the terminal changes directories
 
-This is useful when you are moving around in a deploy or log directory and want the file panel to stay aligned.
+After you `cd` into a deploy or log directory in the terminal, the file explorer follows to the same path.
 
 ## Edit locally and upload back automatically
 
@@ -173,7 +187,17 @@ After the file changes, you can choose:
 
 If you choose **Always upload** for a file, later saves in the **current session** are sent back automatically without prompting again.
 
-### Good fits
+### Only uploads when content actually changed
+
+The watcher decides by content fingerprint, not just save events or modification times:
+
+- When content is unchanged (an editor only bumping the mtime, for example), no upload is triggered
+- Only a real content change opens the upload prompt or performs the automatic upload
+- Atomic saves that write a temporary file and rename it are recognized correctly
+
+This avoids duplicate uploads caused by editor save behavior.
+
+### Typical uses
 
 - Editing remote config files
 - Tweaking deploy scripts
@@ -192,9 +216,12 @@ The **Properties** view shows:
 
 If your workflow requires checking permissions before replacing a file, this is often clearer than relying only on `ls -l`.
 
-:::tip Screenshot suggestion
-- Suggested image path: `/img/docs/file-transfer/remote-file-browser.png`
-- Show an SSH session with the file browser, toolbar, and context menu visible
-- Another good image path: `/img/docs/file-transfer/auto-upload-dialog.png`
-- Open a remote text file, save it in a local editor, and capture the auto-upload prompt
-:::
+## Temporary sudo root access
+
+Choose **Enable sudo** in a remote file path bar and enter the sudo password, or leave it empty for passwordless sudo. After authentication, SFTP initialization and a directory check succeed, **sudo · root** remains visible. Click it again to disable. The SSH session's tmux panes, sidebar and file-manager windows share the grant; separate SSH sessions authorize separately.
+
+Manual browsing, previews, transfers, file operations and editor saves use this identity. AI/MCP and terminals retain the login identity. The password stays only in connection memory; disconnecting or closing the session revokes access. Nothing is saved in configuration, backups or cloud sync. Locking cancels pending authorization without interrupting already authorized transfers.
+
+Finish or cancel running, queued and paused transfers, deletions and saves before switching. Switching refreshes listings and invalidates old drag gestures. Editors preserve unsaved changes and revisions; saving still checks conflicts and preserves UID/GID and permissions. External edits made during a switch remain pending for upload.
+
+The server must allow SSH exec, sudo root and OpenSSH `sftp-server`. `su`, `doas`, policies requiring a PTY, SFTP-only sessions and disabled file services are unsupported. Startup failures never fall back to ordinary access or a new SSH connection. Expired grants require disabling and authorizing again. The current directory stays unchanged; return home if it becomes inaccessible after disabling sudo.

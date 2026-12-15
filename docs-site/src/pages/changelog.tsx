@@ -10,7 +10,7 @@ import {getChangelogReleases} from '../data/changelogData';
 function formatVersionLabel(version: string) {
   const match = version.match(/^\[(.+?)\]\s*-\s*(.+)$/);
   if (!match) {
-    return {tag: version, date: ''};
+    return {tag: version.replace(/^\[(.+)\]$/, '$1'), date: ''};
   }
 
   const isSemver = /^\d+\.\d+\.\d+/.test(match[1]);
@@ -55,6 +55,11 @@ export default function ChangelogPage(): React.ReactElement {
               <Heading as="h1" className={styles.title}>
                 <Translate>项目日志与版本演进</Translate>
               </Heading>
+              <p className={styles.description}>
+                {currentLocale === 'zh-CN'
+                  ? '2.x 为原生 GPUI 桌面应用；1.x 记录对应早期 Tauri/WebView 实现（含历史 Web 测试版）。1.x 稳定版与 2.0.0 预览版曾并行开发；未发布部分记录最新版本标签之后的改动。'
+                  : '2.x is the native GPUI desktop application. 1.x entries describe the earlier Tauri/WebView implementation, including its historical web beta. The 1.x stable line and 2.0.0 previews were developed in parallel; Unreleased covers changes after the latest release tag.'}
+              </p>
             </div>
           </div>
         </section>

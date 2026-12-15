@@ -10,6 +10,1002 @@ export type ChangelogRelease = {
 
 const changelogReleasesEn: ChangelogRelease[] = [
   {
+    version: '[2.1.3] - 2026-12-15',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**AI:** Manage local Skills, extract reusable knowledge from conversations, review and edit generated content, and reference notes in conversations.',
+          '**Network tools:** Add built-in FTP and read-only HTTP file servers with configurable shared directories, bind addresses, ports and connection limits; FTP supports anonymous or named login and optional uploads and overwrites, and HTTP supports optional directory listings and range downloads.',
+          '**SSH keys:** Generate Ed25519 and RSA 3072/4096 key pairs with optional passphrases, inspect fingerprints, and export public and private keys in supported formats; unify import and generation dialogs.',
+          '**Terminal:** Customize line height and character spacing; send file-browser paths to the terminal with a middle click.',
+          '**Shortcuts:** Assign alternate keyboard shortcuts to the same action and manage them alongside the primary binding.',
+          '**Remote monitoring:** Recognize TrueNAS CORE/SCALE, CasaOS, ZimaOS, Unraid, Synology DSM/SRM, QNAP QTS/QuTScloud, OpenMediaVault and Proxmox, with matching icons and improved version detection.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**SSH:** Recover local port forwarding after network interruptions.',
+          '**FTP client:** Accept anonymous logins, allow failed sessions to be retried after editing, and improve long upload batches and directory operations.',
+          '**SFTP:** Respect overwrite choices and distinguish target sessions in the Send to menu.',
+          '**Linux:** Restore X11 file drag and drop from Deepin File Manager.',
+          '**Windows:** Restore maximized window state correctly using updated GPUI dependencies.',
+          '**Shortcuts:** Keep shortcut previews, editing and resetting consistent.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**Terminal:** Reuse glyph layouts and limit scroll prefetch to reduce redundant rendering work.',
+          '**Network tools:** Improve shared-directory protection, atomic FTP upload replacement and interruptible FTP/HTTP server shutdown.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**Settings:** Unify expandable menus, toolbar preferences and connection-type preferences; refine the browser connection editor.',
+          '**Files:** Compact the Send to submenu and remove redundant connection details.',
+          '**HTTP:** Improve generated directory-listing presentation.',
+          '**Localization:** Update translations and keyboard-shortcut documentation for the new features.',
+        ],
+      },
+      {
+        title: 'Release engineering',
+        items: [
+          'Use draft release notes for candidates, reject stale manifest notes, improve verified candidate promotion and isolate versioned AUR license downloads.',
+        ],
+      },
+      {
+        title: 'Contributors',
+        items: [
+          '@cpf23333: Extend NAS and remote system detection (PR #1544).',
+          '@daqiangganjun: Add alternate keyboard shortcuts (PR #1540).',
+          '@fonaix: Add FTP/HTTP network tools, FTP client fixes and improve HTTP directory listings (PR #1542).',
+        ],
+      },
+      {
+        title: 'Compatibility',
+        items: [
+          'The new FTP and HTTP services are not started automatically; both default to loopback binding. Review access and upload settings before exposing shared directories to other devices.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.2] - 2026-12-13',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**terminal:** Search within a captured text selection; keep the scope even after the visual selection is cleared, and switch back to full-buffer search.',
+          '**terminal:** Indicate background tab output and BEL events, with independent settings for tab activity, bell indicators and Windows taskbar flashing.',
+          '**ADB:** Open temporary Android sessions directly from Quick Connect using a connected device serial or a network target, including IPv6 and custom ports.',
+          '**MCP:** Return remote SFTP images as inline MCP image content when the connected host supports the capability.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Normalize multiline quick commands sent as a single write, improving consistency of line breaks.',
+          '**RDP:** Restore the selected RDP backend from default session settings.',
+          '**remote desktop:** Treat clipboard file-list errors as no files on non-Windows systems and require readable text for Linux clipboard fallback.',
+          '**files:** Show inline rename immediately on F2 without requiring pointer movement; preserve dragged column widths and highlight file-manager dividers.',
+          '**backup:** Select the .nya file before prompting for its password, cancel stale restore prompts, and restore the authenticated snapshot without reopening its original path.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**transfers:** Show newer tasks first and auto-follow new tasks only when already at the top of either transfer queue, preserving the user\'s browsing position.',
+          '**UI:** Adapt session and start-tab menu sizing to localized labels and show tooltips for truncated labels.',
+        ],
+      },
+      {
+        title: 'Internationalization',
+        items: [
+          'Localize live operation statuses at display time while preserving severity; standardize ellipsis in user-facing text.',
+        ],
+      },
+      {
+        title: 'Release engineering',
+        items: [
+          'Support rebuilding only missing platform artifacts from a tested tag; refine Linux Focal GTK dependency auditing and Rust CI test selection.',
+        ],
+      },
+      {
+        title: 'Contributors',
+        items: [
+          '@GGGODLIN: Adapt session-tab menus to localized labels (PR #1531).',
+          '@cpf23333: Improve backup import order, localize operation statuses and standardize ellipsis (PR #1517, PR #1528, PR #1524).',
+          '@fonaix: Fix non-Windows remote-desktop clipboard file-list error handling (PR #1525).',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.1] - 2026-12-12',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**browser:** Add native embedded tabs on macOS (WKWebView) and Linux X11 (WebKitGTK), alongside Windows WebView2. Support connection proxies, including authenticated proxies and ProxyCommand, or SSH jump hosts through a local relay.',
+          '**containers:** Extend Docker management to Podman on SSH and local sessions, with automatic engine selection, current-user and sudo modes, and container, image, network and volume operations.',
+          '**terminal:** Temporarily switch the current session encoding without changing the saved connection, optionally inherit the source working directory when duplicating or reusing SSH sessions, and fold command output from any output row.',
+          '**ai/mcp:** Record AI and MCP session commands in command history with source filters and safe insertion for manual execution; add background single-file SFTP downloads with status, cancellation and destination/overwrite options.',
+          '**notes:** Support RouterOS Shell execution for Runbook scripts.',
+          '**settings:** Customize terminal context menus, file-browser and saved-connection toolbars, including ordering and visibility or pinning; disable individual shortcuts and restore defaults.',
+          '**macos:** Add a thin-font rendering preference that takes effect after restart.',
+          '**linux:** Provide ARM64 glibc 2.31 compatibility packages alongside existing x64 compatibility builds.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**browser:** Refine automatic, embedded-tab and system-browser opening modes and fallback feedback.',
+          '**files:** Add file-manager-only and all-transfer queue scopes, and refine transfer details and filtering.',
+          '**ui:** Refine automation and session-log menus, distribution icons and version information (including fnOS), and account-password dialog focus and confirmation.',
+          '**architecture:** Migrate desktop dependencies to standalone GPUI and Kit 0.13 without changing the GPUI desktop architecture.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Restore SSH authentication-dialog focus, strip pasted bracketed-paste control markers, allow custom highlighting to override ANSI colors, and preserve completion after inserting paths.',
+          '**connections:** Reduce false credential prompts caused by SSH login banners and accept connection URLs with a root slash, including Windows protocol associations.',
+          '**commands:** Keep repeated quick-command variables consistent between preview and actual sending.',
+          '**ai/mcp:** Recognize completed inline commands in confirmed POSIX business shells behind bastion hosts, handle file-descriptor duplication such as 2>&1, recover uploads after cancellation, and correct Agent state labels.',
+          '**browser:** Avoid unnecessary connection-setting dependencies when opening the system browser, improve native authentication and host-view lifecycle, and correct HTTP relay forwarding.',
+          '**remote-desktop:** Improve sleep/wake recovery across Windows, macOS and Linux, avoid reconnecting logged-off sessions, and respect custom fullscreen shortcuts in detached windows.',
+          '**files:** Fix downloads of growing remote log files.',
+          '**sync:** Correct selective macro-sync preview and validation labels and restore workspace layouts after backup import.',
+          '**ui:** Avoid blocking other tabs when deleting notes, correct integrated-tab window dragging and apply font rendering settings at startup.',
+          '**updates:** Correct macOS updater bundle validation for embedded native components.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**files:** Share remote-directory caches, coalesce duplicate requests, progressively display results and revalidate in the background; avoid an extra forced fsync after uploads.',
+          '**release:** Improve artifact validation and recovery from verified original build artifacts.',
+        ],
+      },
+      {
+        title: 'Compatibility',
+        items: [
+          'Linux embedded browsing requires X11; Wayland falls back to the system browser. Embedded proxies on macOS require macOS 14 or later. Connection-specific proxy, authentication and certificate settings do not carry over to the system browser.',
+          'Podman Compose is not supported; temporary encoding changes affect subsequent input and output only.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.0] - 2026-12-05',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**automation:** Introduce native NyaScript for SSH, Telnet, serial and local terminals, with saved-connection and existing-session bindings, text/regex waits, control flow, concurrent tasks and explicitly bound credentials via secret().',
+          '**automation:** Add script editing with completion, highlighting and diagnostics, batch execution for up to 256 targets with 1–16 concurrent runs, pause/resume/stop, task logs and exported reports; pin execution targets and stop scripts on manual takeover.',
+          '**macros:** Record, edit and replay terminal macros with optional per-step variable expansion, shared script/macro categories, import/export, backup and encrypted sync.',
+          '**workspace:** Add standard, compact and focus layouts, independently persisted standard/compact panel settings, configurable title/activity bars and Alt+Enter focus switching.',
+          '**notes:** Open notes as workspace tabs, edit Markdown with preview or split view, and execute Runbook commands individually against selected sessions.',
+          '**et:** Add native Eternal Terminal sessions with SSH bootstrap, configurable ET endpoint and server executable, saved connections, batch editing, sync and et:// quick connections.',
+          '**android:** Browse and transfer Android files over USB MTP without requiring ADB for file access.',
+          '**browser:** Add Windows WebView2 embedded browser tabs with a separate helper process and system-browser fallback.',
+          '**connections:** Test unsaved connection configurations with normal trust checks and isolated session state, search serial-device selectors and copy tunnel configurations.',
+          '**credentials:** Link terminal credentials to saved accounts and group multiple accounts under shared prompt rules and enabled state; bind connection authentication to a specific account and send saved passwords to a validated target session.',
+          '**ai:** Add custom instructions, local text/image attachments, questionnaire interactions and an Antigravity CLI ACP preset.',
+          '**mcp:** Add persistent HTTP access tokens with regeneration, system approval notifications and background SFTP uploads bound to validated source files.',
+          '**cloud-sync:** Select sync categories and include terminal macros and NyaScript in backups and encrypted synchronization.',
+          '**settings:** Add global settings search and session, global and system keyword-highlight rule levels, with editing, ordering and light/dark previews.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**ui:** Reorganize settings groups, title bars, activity bars and session menus; show saved-connection tags in lists, hover details and shared summaries.',
+          '**terminal:** Position completion below the caret when possible, show ZMODEM progress inline, and refine multi-session command targeting and automation menus.',
+          '**files:** Add inline directional copy actions in dual-pane file management and distinguish permanent deletion from removing transfer records, with Cancel focused by default.',
+          '**settings:** Restore animated font drag ordering, deduplicate fallback fonts and detect the system language on first launch.',
+          '**architecture:** Separate connection, terminal, AI, notes, settings and transfer responsibilities into focused desktop modules.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**input:** Correct Windows AltGr and macOS Option input, IME composition and selection loss, and input conflicts when note tabs or sidebars are present.',
+          '**terminal:** Fix Kitty image positioning and synchronized output, zoom reset, completion popup bounds, reconnect history, environment-assignment history and Windows CMD UTF-16LE environment decoding.',
+          '**ssh/telnet:** Correct shell-integration external command invocation, improve long-banner proxy and browser-login compatibility, and use TCP keepalive for Telnet instead of NOP.',
+          '**transfer:** Correct fragmented ZMODEM startup text, completion cleanup and missing peer acknowledgments.',
+          '**rdp:** Refine NLA/CredSSP/TLS negotiation, preserve saved NLA settings, retry with temporary NLA when required and permitted, and improve password retry and error feedback.',
+          '**remote-desktop:** Add RDP fit-to-window action and fix resize black screens, stale ActiveX connecting overlays, failed-session closure, tab restoration and macOS Metal frame lifecycle.',
+          '**sftp:** Fix Windows OpenSSH uploads and symbolic-link downloads/listing, file rename focus and destination probing, cross-session transfer visibility and local drag-selection loss.',
+          '**ftp:** Allow empty passwords for password authentication, preserve whitespace-only passwords and align credential selection between connection tests and actual sessions.',
+          '**ai/mcp:** Avoid timing out active external Agent runs after request establishment; fix custom-instruction persistence, approval notification lifecycle, HTTP listener shutdown and upload retry validation.',
+          '**sync:** Avoid redundant delayed pulls after a no-change sync result and improve compatibility of sync data parsing.',
+          '**ui:** Fix mixed-DPI window restoration crashes, note-preview stack overflow, lost close requests, duplicate settings editors and unintended draft clearing.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**ssh/terminal:** Optimize legacy SSH key exchange while retaining host verification, ZMODEM transfer processing, layered keyword matching and terminal output updates.',
+          '**files:** Resolve SFTP symbolic-link targets concurrently, probe rename destinations with stat and optimize transfer-queue updates.',
+          '**desktop:** Refine Android, embedded-browser and SPICE frame scheduling and reduce unnecessary UI construction and presentation work.',
+          '**release:** Unify cross-platform test gates for release packaging, improve build caching and Linux linking, and retain glibc 2.35 standard and glibc 2.31 compatibility packages.',
+        ],
+      },
+      {
+        title: 'Compatibility',
+        items: [
+          'Native RDP NLA fixes require component v1.2.4 or later; update it manually in Plugins if needed.',
+          'ET requires an Eternal Terminal server; Android terminal and screen mirroring still require ADB, and Windows embedded browsing requires WebView2.',
+          'Existing independent credentials and backups remain readable. Older versions without account-reference or group support must not edit unsupported linked credentials; missing accounts remain repairable.',
+          'Upgrade syncing devices before using new sync categories, macros or scripts. Older versions can preserve NyaScript documents and new literal-mode macros but cannot execute them. Stopping a script does not undo commands already sent or automatically send Ctrl+C.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.9] - 2026-11-29',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**mosh:** Add native Mosh connections with SSH bootstrap, UDP recovery, local prediction, and auxiliary SSH/SFTP services.',
+          '**remote-desktop:** Add SPICE connections with TCP/TLS, virt-viewer imports, multiple displays, clipboard, file sending, and playback audio.',
+          '**rdp:** Add local-resource redirection controls and fullscreen sessions, with resource availability depending on the selected backend and platform.',
+          '**ssh:** Support imported OpenSSH ED25519-SK and ECDSA-SK hardware-key references with FIDO2 PIN and touch prompts.',
+          '**ssh:** Add an explicit openEuler GM preset for SM2/SM3 and SM4-CTR, optional custom SM4-CBC selection, and SM2 OpenSSH/PKCS#8 key imports.',
+          '**ssh:** Select allowed SSH Agent login identities separately for each SSH or Mosh connection.',
+          '**x11:** Add managed Windows X11 components and system XQuartz/Xorg discovery; start the shared managed server on authenticated use and stop it after idle.',
+          '**ai:** Integrate Codex, Claude Code, Gemini CLI, OpenCode, and custom ACP agents, with setup feedback and approval controls.',
+          '**mcp:** Add authenticated loopback Streamable HTTP alongside stdio, client configuration helpers, and an activity viewer.',
+          '**terminal:** Support streamed and cropped Kitty images, system sounds for BEL, and a Free Type setting for mouse cursor positioning and selection-based Shell editing.',
+          '**commands:** Add a command send bar with independent tabs, selectable target sessions, and clearer synchronized-input controls.',
+          '**files:** Add path completion, multiple text encodings in editors and previews, FTP external editing, upload restart, and a global external-editor auto-upload preference.',
+          '**settings:** Configure connection-type visibility and order, test translation-provider connections, and use Brazilian Portuguese UI and AI prompt catalogs.',
+          '**updates:** Install signed Linux deb/rpm updates through Polkit or sudo authorization and offer restart after successful installation.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**plugins:** Move extensions to the v2 manifest and SDK with signed catalog installs and scoped capabilities. Existing v1 directories are retained, but extensions require migration; application credentials, backups, and sync formats remain compatible.',
+          '**plugins:** Install independently released RDP, VNC, SPICE, and Android components from Plugins, with manual updates, rollback, and compatible versions retained across application upgrades.',
+          '**ui:** Add a contextual session toolbar, refresh plugin details and resource monitoring, use compact Docker lists, and share Markdown previews between notes and files.',
+          '**ai:** Streamline agent settings and the composer, separate reasoning controls, and improve selector feedback and theme focus styling.',
+          '**highlighting:** Add per-rule match options, session-rule priority, theme-specific foreground/background colors, and explicit apply controls while retaining drafts.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**security:** Count input across windows for idle locking and require master-password unlock before editing SSH keys.',
+          '**terminal:** Preserve output across reconnect failures and session closure, stabilize gutter width, apply wrap changes immediately, and correct alternate-screen scrolling and Kitty image lifecycle.',
+          '**input:** Recover Linux X11 input methods, track IME caret bounds, recognize localized and custom TUI credential prompts, and restore Free Type after readline history search.',
+          '**windows:** Synchronize local Shell directories for PowerShell, CMD, and Nushell, improve Shell-specific path quoting, and validate the native-architecture ConPTY host.',
+          '**files:** Prevent corrupt downloads by resuming only from task-owned checkpoints, improve FTP retry and conflict handling, resolve local/WSL parent paths, and preserve input focus around floating menus.',
+          '**remote-desktop:** Coordinate RDP redirect trust and target routes, keep clipboard publication session-owned, add mouse-accessible fullscreen exit controls, and make SPICE TLS optional.',
+          '**ai:** Restore embedded Codex MCP approvals and execution, handle interactive SQL commands, and improve Kimi tool-schema compatibility.',
+          '**settings:** Preserve workspace layout when applying settings and keep newly shipped UI languages when saving; serialize Android discovery and run the managed ADB server only while needed.',
+          '**linux:** Restore native package builds and bundle the OpenSSL runtime in AppImages.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**transport:** Accelerate ZMODEM transfers and bound SSH/SFTP worker pools.',
+          '**remote-desktop:** Compose RDP frame submissions in the background to reduce UI-thread work.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.8] - 2026-11-22',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**ftp:** Add FTP connections with FTPS, ASCII transfer mode, and file browsing.',
+          '**terminal:** Add a read-only Local Mode with keyboard/mouse selection and frozen output following, toggled with Ctrl+Enter or macOS Command+Enter.',
+          '**terminal:** Add session keyword-highlight rules and a popup editor, command-block rail visibility, and an option to disable wheel-to-arrow emulation on the alternate screen.',
+          '**connections:** Add an "Open new connections after saving" preference; editing existing connections does not trigger auto-open.',
+          '**terminal:** Allow action-link commands to be inserted into the input line instead of executed immediately.',
+          '**credentials:** Suggest OTP entries whose prompt pattern matches and generate the code when selected.',
+          '**commands:** Add segmented quick-command sending while preserving literal line feeds and cancellation behavior.',
+          '**desktop:** Follow system appearance, add mouse-driven two-finger Android gestures, and show AI message copy buttons and timestamps.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**credentials:** Offer only credentials whose prompt regex matches; unmatched prompts show no suggestions, and password autofill no longer offers the session connection password.',
+          '**connections:** Organize batch editing by protocol, add missing ADB/FTP/SSH fields, and show longer connection descriptions.',
+          '**architecture:** Extract the bounded blocking executor and host-tools presentation into focused crates.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**credentials:** Keep manual passwords out of command tracking with an empty vault, reject stale credential fills, and refresh expired OTP codes.',
+          '**terminal:** Correct Local Mode caret navigation, selection and session highlighting; refresh wheel routing after settings changes and allow Enter to reconnect from failure pages.',
+          '**ai:** Repair legacy chat snapshots, deduplicate saved assistant messages, and restore keyboard copying.',
+          '**files:** Harden FTP transfer and session handling; shut down application-owned ADB servers on exit with bounded cleanup.',
+          '**ui:** Correct floating-panel layering and pointer isolation, center child windows near snapped Windows parents, and allow plain keys in shortcut search.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.7] - 2026-11-20',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**network-tools:** Add a configurable TFTP service with a dedicated service panel.',
+          '**files:** Open the file manager directly from saved SSH connections, add upload/download shortcuts, and reveal local transfer paths in the system file manager.',
+          '**terminal:** Infer revocable command blocks from confirmed command echoes and returning prompts when explicit Shell markers are absent.',
+          '**ssh:** Add an explicit per-connection opt-in for short legacy RSA host keys used by some network devices; keep it disabled by default.',
+          '**import:** Complete WindTerm session, account, and optional quickbar imports.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**files:** Align file-manager navigation and dual-pane context menus with the file browser, and improve path scrolling and creation-dialog focus.',
+          '**terminal:** Group display controls in one menu, align search navigation with VS Code, and improve dark-theme highlight colors.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**storage:** Require confirmation before rebuilding missing or damaged databases in the configured data directory, and preserve network-tool settings.',
+          '**serial:** Preserve reconnect settings without asking again, report actual disconnects, make wake input opt-in, and keep connect-time prompts in cloud snapshots.',
+          '**android:** Restart a stopped ADB server on connection failures instead of leaving device discovery or Shell sessions blocked.',
+          '**terminal:** Keep the first and last visible rows selectable without autoscrolling and retain command suggestions during synchronized input.',
+          '**ui:** Correct favorites and tab submenu placement, dim the parent for network-tool dialogs, and keep AI inline code readable in dark themes.',
+          '**network-tools:** Harden TFTP transfers and service shutdown; update TLS dependencies for RustSec advisories.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**remote-desktop:** Compose VNC framebuffer updates off the UI thread.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.6] - 2026-11-17',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**completion:** Complete supported Shell paths, load custom JSON completion specs, and progressively show command, history, and path suggestions.',
+          '**settings:** Switch application data directories with validation and recovery, and set per-protocol defaults for new connections.',
+          '**sessions:** Choose no startup restoration, the previous session, or an ordered set of saved connections and groups.',
+          '**serial:** Ask for the device or baud rate at connect time and reflect the selected device in the tab title.',
+          '**connections:** Search saved-connection tags, share connection summaries, and improve connection-tree drag-and-drop ordering.',
+          '**monitoring:** Add network traffic history and per-interface monitoring.',
+          '**mcp:** Configure terminal execution modes and use bounded waits for eligible background SSH commands.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**android:** Refresh screen controls and introduce a GPU planar-image rendering path.',
+          '**ui:** Correct binary capacity/rate units and refine network cards, child-window centering, and hover-card placement.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Reject stale scroll snapshots after screen clears and in-place output, avoiding missing recent lines and repeated old prompts.',
+          '**completion:** Preserve Tab-completed command history without duplicates; improve Shell path quoting and context checks.',
+          '**terminal:** Preserve highlighting and suggestion positioning when folding output; fix scrollbar space and active-theme color queries.',
+          '**cloud-sync:** Retry selected transient S3 failures and improve conflict feedback and data-directory recovery, including macOS file locks.',
+          '**assets:** Apply bulk actions to all selected entries, make deletion atomic, and fix file clipboard and drag-transfer icons.',
+          '**mcp:** Wait for bridge negotiation, refresh discovery on reconnect, and preserve session ownership.',
+          '**ai:** Preserve the next draft when an Agent run finishes.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**completion:** Bound local and SFTP directory enumeration and cache work to keep suggestions responsive.',
+          '**remote-desktop:** Reduce unnecessary texture uploads for hidden windows and narrow dirty regions.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.5] - 2026-11-13',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**android:** Add ADB Shell sessions, device file browsing/transfers, and interactive screen tabs.',
+          '**monitoring:** Add local and SSH host port/service panels with filtering, details, logs, and confirmed actions.',
+          '**terminal:** Show command-block rails and fold completed command output when Shell markers are available.',
+          '**files:** Offer temporary sudo authorization for supported manual SFTP operations.',
+          '**mcp:** Run authorized operations on saved SSH targets without first opening a terminal tab.',
+          '**import:** Read encrypted MobaXterm credentials with an optional master password.',
+          '**completion:** Rank global command-history suggestions by usage.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**ai:** Allow composer resizing and restore reasoning-effort selection styling.',
+          '**connections:** Refine relevance sorting, quick-command categories, protocol icons, and related menus.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**completion:** Stabilize suggestions across su-user changes, pagination, and cursor movement; separate navigation from acceptance.',
+          '**tmux:** Fix control-mode handoff and pane writes, zsh directory escapes, and lrzsz finish trailers.',
+          '**files:** Fix multiselection and path menus, restore preview highlighting, and retain conflict choices during SFTP retries.',
+          '**backup:** Prevent master-password unlock failures after backup import.',
+          '**settings:** Correct false unsaved-change prompts, cancel behavior, recovered session focus, and tab positions.',
+          '**input:** Avoid Shift+Enter submitting multiline text; allow Enter to create an unmatched quick-command category.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**android:** Harden disconnect/reconnect, transfer cleanup, and background screen updates.',
+          '**monitoring:** Bound host-management tasks and privilege waits outside UI rendering.',
+          '**completion:** Reduce embedded catalog size and history-matching overhead.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.4] - 2026-11-09',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**connections:** Multi-select saved connections and batch-edit applicable protocol settings with keep/set/clear choices.',
+          '**import:** Import MobaXterm SSH, RDP, Telnet, VNC, and Serial sessions with bookmark groups and ordering.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**cloud-sync:** Compress local replica storage and reclaim free database pages without changing cloud sync or backup formats.',
+          '**ui:** Refresh themed inputs and lock screen, security and RDP/VNC icons, connection selection, and tunnel menus.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**completion:** Restore full-command and fuzzy suggestions, reviewing multiline candidates before sending.',
+          '**telnet:** Negotiate NAWS before sending window dimensions; correct quick-command newlines after login pauses.',
+          '**highlighting:** Persist output-highlighting settings and built-in rules, restoring v2.0.2 presets without overwriting custom colors.',
+          '**ssh:** Keep zsh integration injection out of persistent command history.',
+          '**security:** Return unlock results to the initiating window.',
+          '**connections:** Commit batch edits atomically and distinguish saved, skipped, and unchanged results.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**cloud-sync:** Defer replica migration, journal cleanup, and space reclamation until startup is idle.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.3] - 2026-11-08',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**terminal:** Add rectangular block selection and semantic highlighting for command-output roles.',
+          '**network:** Support proxy and jump-host routes for Telnet and Raw TCP, and add per-connection SSH compatibility mode.',
+          '**connections:** Add connection search, a searchable tunnel connection picker, and tunnel-group batch actions.',
+          '**files:** Add ancestor-directory navigation and improve file selection and listing behavior.',
+          '**settings:** Add configurable diagnostic-log shard sizes and log rotation.',
+          '**linux:** Add an offline OpenGL distribution compatible with glibc 2.31.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**mcp:** Unify terminal jobs and session lifecycle handling; improve AI tool errors, diagnostics, and panel titles based on the first question.',
+          '**cloud-sync:** Enforce a fixed synchronization scope and coordinate configuration replacement with active sessions.',
+          '**architecture:** Separate file services, remote operations, recording pipelines, update handling, AI clients, and cloud-storage adapters from desktop orchestration.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Restore continuous command navigation, Windows Ctrl+Insert copy, macOS Option+arrow behavior, pasted line breaks, IME caret composition, and stable line-number anchors.',
+          '**workspace:** Restore split layouts after startup sessions settle, restore terminal focus after external activation and variable prompts, and move session diagnostics out of terminal output.',
+          '**ssh:** Preserve saved credentials when switching authentication methods, recognize additional password prompts, and preserve initial data received after HTTP CONNECT.',
+          '**remote-desktop:** Prevent Windows Native RDP session-switch hangs, preserve floating-panel dismissal, and report the system hostname to RDP servers.',
+          '**cloud-sync:** Recover from damaged compatibility pointers, fix WebDAV cross-origin reads and Gist version preferences, and exclude local/disconnected sessions from active-session guards.',
+          '**transfers:** Correct trzsz protocol messages, rz upload timestamps, receive prompts, SFTP parent selection, and recording of terminal line editing.',
+          '**import:** Link imported WindTerm connections to accounts and zeroize decoded account credentials.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**terminal:** Reduce cell-text allocations, process grid summaries in bounded parser batches, and coalesce keyword highlighting outside UI updates.',
+          '**files:** Reduce SFTP sorting allocations and cache process-search keys on demand.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.2] - 2026-11-04',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**tmux:** Integrate tmux control mode (-CC) into the GPUI workspace with remote windows and panes.',
+          '**remote-desktop:** Add system mstsc client mode and host explicitly selected Windows Native RDP on the UI/STA thread.',
+          '**terminal:** Add wrap modes, wrap markers, alternating row stripes, and refined command-row highlighting.',
+          '**commands:** Add raw-send quick commands and per-tab synchronized-input selection.',
+          '**monitoring:** Show logged-in users in the resource monitor and improve recording-panel controls.',
+          '**themes:** Refresh the Dracula palette and add Dracula Light.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**cloud-sync:** Move WebDAV, S3, and OAuth drive adapters to OpenDAL, with V4 publication for OAuth drives.',
+          '**ai:** Migrate native providers to rust-genai and improve transcript selection and context menus.',
+          '**updates:** Improve Windows portable-update validation, failure reporting, and native capability approvals.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**tmux:** Bound queued input, preserve focus and undo shortcuts, recover failed takeovers, and reject modem transfers during control-mode takeover.',
+          '**backup:** Wrap the vault key with the password of an encrypted .nya backup.',
+          '**cloud-sync:** Preserve WebDAV methods and bodies across redirects, constrain credential forwarding, and refresh Digest signatures.',
+          '**settings:** Persist word separators, surface validation blockers, validate theme drafts, and avoid sidebar resize panics and jumps.',
+          '**commands:** Preserve imported WindTerm multiline commands and backslashes; improve quick-switch name and IP matching.',
+          '**recording:** Write transcript timestamps in the local timezone.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**terminal:** Speed up snapshot-row indexing, row signatures, and cell-text ingestion.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.1] - 2026-11-01',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**remote-desktop:** Add an explicit Windows Native RDP backend, initially isolated in an ActiveX helper.',
+          '**ssh:** Add runtime credential prompts and improve saved-password handling.',
+          '**terminal:** Add command-suggestion filling, native IME preedit rendering, and soft-wrap-aware snapshots and selection.',
+          '**transfers:** Add batch upload-conflict handling, a file-manager entry in the transfer panel, and queued delete jobs.',
+          '**import:** Support master-password-protected WindTerm imports.',
+          '**desktop:** Add Windows URL protocol handling, a macOS template tray icon, and panic-report cleanup.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**settings:** Open settings as a workspace tab and protect unsaved drafts during window and application exit.',
+          '**cloud-sync:** Expand encrypted synchronization and AI-configuration handling and improve shutdown coordination.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**remote-desktop:** Prompt only for missing credentials, support passwordless VNC retries, preserve independent RDP instances, and reconnect RDP automatically only after network failures.',
+          '**vnc:** Accept protocol-legal framebuffer rectangle counts and explain the classic VNC password length limit.',
+          '**files:** Allow remote text saves to create or replace files and parse numeric file ownership.',
+          '**cloud-sync:** Avoid conflicts when either side contains no user content.',
+          '**updates:** Preserve update-triggered exit with close-to-tray enabled and honor externally managed update channels.',
+          '**ai:** Show existing models during model matching and retain MCP tool cache metadata.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0] - 2026-10-28',
+    sections: [
+      {
+        title: 'Changed',
+        items: [
+          '**desktop:** Publish the native GPUI desktop application after nine previews, replacing the Tauri/WebView interface used by 1.x.',
+          '**compatibility:** Carry forward existing settings, connections, credentials, known hosts, encrypted backups, and sync data through compatibility readers.',
+        ],
+      },
+      {
+        title: 'Added',
+        items: [
+          '**workspace:** Ship native tabs, split panes, focused-pane/fullscreen controls, restored layouts, side panels, notes, and asset monitoring.',
+          '**remote-desktop:** Run IronRDP and VNC decoders in helper processes, with RDP file clipboard, advanced connection options, and rendering diagnostics.',
+          '**ai:** Add per-credential custom request headers and carry forward native and external-agent workflows with scoped MCP approvals.',
+          '**platform:** Add window-decoration preferences, Windows MSI packaging, and improved local POSIX/WSL working-directory mapping.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**remote-desktop:** Preserve RDP defaults, harden helper startup and shutdown, and handle late clipboard replies and file metadata correctly.',
+          '**ssh:** Preserve local shell startup and working-directory namespaces, decode OSC 7 percent escapes, and clean integration files on teardown.',
+          '**cloud-sync:** Improve remote-check caching, conflict recovery, sync history, and snapshot-password prompts.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.2] - 2026-10-27',
+    sections: [
+      {
+        title: 'Changed',
+        items: [
+          '**desktop:** Publish the final Tauri/WebView release; subsequent stable releases use the native GPUI application.',
+        ],
+      },
+      {
+        title: 'Added',
+        items: [
+          '**ai:** Support custom instructions for the built-in Agent.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**tmux:** Preserve input protocol state across flushes, keep bracketed paste literal, and send special keys by name in control mode.',
+          '**ai:** Preserve POSIX heredoc boundaries during command capture.',
+          '**platform:** Fix remote-desktop Ctrl+R triggering WebView reload and disable incompatible native transparency effects on Windows 7.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.9] - 2026-10-23',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**cloud-sync:** Expand snapshot management with remote heads and synchronization state.',
+          '**transfers:** Add bulk transfer admission and queuing and refine dual-pane file-manager settings.',
+          '**ai:** Include system-prompt context in chat requests.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**shell:** Improve WSL command construction and working-directory handling, Telnet newlines, and session reset behavior.',
+          '**recording:** Improve terminal-execution capture, recording controls, and localized feedback.',
+          '**desktop:** Preserve dialog focus rings and add macOS title-bar double-click resizing.',
+          '**highlighting:** Recognize ping sequence counters and refine numeric-pattern boundaries.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.1] - 2026-10-22',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**tmux:** Add control-mode workspaces with remote windows nested under the host tab.',
+          '**terminal:** Add image-path previews, runtime character-encoding switching, and improved foreground execution display.',
+          '**network:** Add tunnel auto-reconnect and Telnet keep-alive settings.',
+          '**ui:** Add Russian localization and resource-monitor configuration.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**tmux:** Verify control startup before takeover, bound capture buffers, reconcile window snapshots, and preserve prompts and pane dimensions during hibernation.',
+          '**terminal:** Restore historical command suggestions, preserve spaces in clicked command text, initialize PTY environment variables, and improve IME input.',
+          '**cloud-sync:** Recover partial merges, preserve usage metadata, and safely merge conflicting connections.',
+          '**ai:** Improve session history and resolve external MCP permission-state races.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.8] - 2026-10-21',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**files:** Add a dual-pane file manager, document-language recognition, and a configurable internal-editor font size.',
+          '**terminal:** Add mouse-wheel zoom and logical line numbering.',
+          '**credentials:** Add explicit username sources and improve saved-password update flows.',
+          '**themes:** Add WindTerm Dark and WindTerm Light themes.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Enable native IME without a compatibility toggle, preserve input during ANSI erase operations, and improve scrollback and execution capture.',
+          '**workspace:** Improve session retry/tab placement, editor close handling, and focus after temporary SSH connections.',
+          '**links:** Prefer complete URLs over host:port and IPv4 matches.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.7] - 2026-10-17',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**themes:** Add custom-theme management, CSS color parsing, Windows Terminal JSONC import, window materials, and background opacity.',
+          '**transfers:** Report clipboard/send progress and preserve ownership and permissions when saving through shell file backends.',
+          '**network:** Add Telnet keep-alive intervals and refine remote-desktop key bindings.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**desktop:** Guard asynchronous editor/session operations, improve lock-screen focus, and cancel cloud-sync jobs cooperatively.',
+          '**ui:** Improve tab reordering, drag cancellation, native menus, and Escape dismissal of transfer menus.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**terminal:** Avoid rebuilding full paint preparation on cursor blink.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.6] - 2026-10-13',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**transfers:** Add drag-and-drop export, download-to-directory actions, and aggregated file drag handling.',
+          '**security:** Add persisted ordering for saved credentials and SSH keys.',
+          '**desktop:** Add Linux tray support and improve quick-command category movement.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Improve selection endpoints, gutter timestamps during reflow, scrollback limits, and semantic input highlighting.',
+          '**credentials:** Preserve leading and trailing password whitespace during save and load.',
+          '**cloud-sync:** Improve snapshot secret decryption and update-installation exit coordination.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.0] - 2026-10-07',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**web:** Add the historical web beta with Docker deployment, browser sessions, and backup/import/export support.',
+          '**plugins:** Add signed marketplace support, plugin-authoring commands, and a GPU-monitoring plugin.',
+          '**ai:** Add system/direct/custom proxy modes and saved-connection/group context.',
+          '**sessions:** Add Windows Remote Desktop client selection, serial flow control, saved-account/key sorting, and improved tab persistence.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**cloud-sync:** Protect remote heads and recover safely from Gist/Gitee capacity limits.',
+          '**vnc:** Support RA2_256 Raspberry Pi connections and prevent stale server-trust writeback.',
+          '**terminal:** Preserve child-shell startup, improve PowerShell virtual-environment prompts, and avoid Windows serial input stalls.',
+          '**backup:** Improve legacy desktop-backup password handling and credential-encryption validation.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.5] - 2026-10-06',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**plugins:** Introduce the GPUI plugin system with manifests, invocation, and application integration.',
+          '**files:** Add a byte-oriented hex editor, batch remote deletion, path editing, and binary file-size units.',
+          '**terminal:** Add character-encoding support, command navigation, full-clear input preservation, and bundled Microsoft ConPTY.',
+          '**monitoring:** Add network-interface selection and chart-based monitoring.',
+          '**ai:** Add global proxy settings, reasoning-effort controls, and improved native Agent history and execution cards.',
+          '**desktop:** Add tray interactions, custom serial baud rates, recording-input settings, and configurable terminal right-click actions.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**remote-desktop:** Add RA2_256 server-trust verification and improve serial raw input and SSH compatibility.',
+          '**cloud-sync:** Recover Gitee snapshot capacity safely and coordinate shutdown of blocking jobs.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.4] - 2026-09-29',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**terminal:** Improve search occurrence navigation, command-search deduplication, and command suggestions.',
+          '**transfers:** Add initial-directory loading, browser-navigation improvements, and ZMODEM upload prompts.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Restrict terminal actions to focused input and improve terminal geometry and line-height handling.',
+          '**remote-desktop:** Improve key mapping, modifier handling, and clipboard advertisement.',
+          '**desktop:** Defer new-window creation, improve credential overlays, and route update installation through its worker owner.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.2.12] - 2026-09-29',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**pane-focus:** Add focused-pane mode and native fullscreen shortcuts while keeping inactive panes mounted for fast restoration.',
+          '**conpty:** Bundle Microsoft ConPTY for Windows, verify it during packaging, expose its status/version in support information, and preserve it across portable updates.',
+          '**terminal:** Add command navigation and clear shortcuts, including fallback handling for SSH sessions and common interactive-shell quit commands.',
+          '**terminal:** Route raw binary input through terminal sessions and synchronized peers, including Telnet IAC escaping for application data.',
+          '**file-explorer:** Add terminal-oriented context actions for paths and directories, including opening a directory in a new terminal.',
+          '**import:** Add confirmation for backup restore and clarify source handling in the import dialog.',
+          '**ai:** Refactor provider and model settings to improve provider configuration, model discovery, and reasoning-effort metadata.',
+          '**terminal-gutter:** Track gutter layout per session and dynamically size the line-number column.',
+          '**terminal:** Add a shortcut for opening the new-session menu.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**rdp-clipboard:** Negotiate file-transfer capability before advertising file clipboard formats and refine clipboard format handling.',
+          '**sftp:** Detect whether an interactive shell is available and prevent shell-command execution in SFTP-only sessions.',
+          '**terminal:** Track timestamps against lines actually written by the terminal so gutter timestamps stay aligned with output.',
+          '**ui:** Hide the empty-workspace logo when a custom background is active.',
+          '**quick-commands:** Parent categories now show only commands assigned directly to that category instead of including child-category commands.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Make Clear All clear scrollback while preserving the active shell cursor/redraw behavior.',
+          '**zmodem:** Honor negotiated control-character escaping during uploads, improving transfers through nested SSH sessions and other control-sensitive paths.',
+          '**ai:** Allow keyless local provider discovery and preserve provider-default reasoning effort settings.',
+          '**terminal:** Restore SSH fallback command navigation and improve fallback detection for commands such as `psql \\q` and `sqlite3 .quit`.',
+          '**local-terminal:** Use the platform default shell when opening a local terminal.',
+          '**windows-7:** Prepare bundled ConPTY before the Win7 Cargo build so release builds can resolve the packaged backend correctly.',
+        ],
+      },
+      {
+        title: 'Performance',
+        items: [
+          '**terminal:** Add output-pressure tracking and more efficient logical-line handling to reduce work during heavy output, long lines, and wrapped-line bursts.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.3] - 2026-09-27',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**workspace:** Add focused-pane mode and native fullscreen controls.',
+          '**rdp:** Add file clipboard through the isolated helper and improve keyboard capture.',
+          '**files:** Add tree/list views, folder-contents upload, terminal directory actions, and richer remote text editing.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**security:** Mask saved secrets and require confirmation before backup restore.',
+          '**terminal:** Preserve per-session gutter width, improve selection autoscroll, and rekey sessions on reconnect.',
+          '**editor:** Improve child-window handling and warn when backup cleanup fails after a file save.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.2] - 2026-09-22',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**workspace:** Expand workspace/window state management and saved-connection group labels on session tabs.',
+          '**docker:** Expand Docker resource management and native panel interactions.',
+          '**paste:** Use the document editor for multiline paste review.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**terminal:** Add clear-except-input behavior and improve activation and workspace-state integration.',
+          '**transfers:** Restore private download staging and improve asset, process, and Docker panel scrolling.',
+          '**settings:** Preserve quick-command category selection and improve connection-editor draft state.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.2.11] - 2026-09-22',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**serial:** Add drag-and-drop uploads for XMODEM, YMODEM, and ZMODEM transfers.',
+          '**auth:** Add reusable saved accounts with an independent password source for connection authentication.',
+          '**file-explorer:** Add an optional lazy-loading directory tree for large remote filesystems.',
+          '**ssh:** Add a host-fingerprint / known-hosts management interface.',
+          '**keys:** Allow copying the public key derived from a saved private key.',
+          '**sftp:** Add compatibility mode for servers that require more conservative SFTP session handling.',
+          '**file-explorer:** Add “upload folder contents” and rework SFTP copy, cut, and paste workflows.',
+          '**ui:** Add an OpenWrt connection icon.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**assets:** Replace OS/accelerator filtering with tag-based asset filtering.',
+          '**tabs:** Keep file-document tabs grouped with their related session and choose a related tab more predictably when a document closes.',
+          '**cloud-sync:** Increase the default sync debounce to 60 seconds and avoid unnecessary remote validation when sync settings have not meaningfully changed.',
+          '**terminal:** Respect application lock state across terminal focus, refresh, keyboard input, and context-menu interactions.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          '**security-auth:** Invalidate cached plaintext credentials after saving or deleting secrets.',
+          '**terminal:** Fix local-terminal Ctrl+U behavior under IME input and allow WebAssembly/image-addon size reporting required by terminal image decoding.',
+          '**file-explorer:** Preserve tree focus while virtualizing large directory trees.',
+          '**updater:** Include the MCP sidecar in portable builds and avoid stale MCP backup collisions during updates.',
+          '**importer:** Tolerate unreadable WindTerm auto-login data instead of aborting the import.',
+          '**docker:** Support standalone Docker Compose v2 installations.',
+          '**known-hosts:** Stabilize known-hosts management actions.',
+          '**windows:** Guard local terminal creation on older Windows versions that do not support the required backend.',
+          '**ai:** Avoid UTF-8 truncation panics, prevent Agent commands from waiting indefinitely for interactive input, and restore the default Claude model when a request leaves it blank.',
+          '**telnet:** Cancel pending connection creation when a Telnet attempt is aborted.',
+          '**settings:** Fix production builds requiring two confirmation clicks before the settings window closes.',
+          '**activity-bar:** Hide the empty side area after all activity-bar items on that side are hidden.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.1] - 2026-09-19',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          '**desktop:** Introduce the first native GPUI preview, rebuilding the desktop interface in Rust.',
+          '**sessions:** Bring SSH, local PTY, Telnet, Serial, RDP, VNC, SFTP, tunnels, and native workspace tabs and splits into the GPUI application.',
+          '**tools:** Bring forward native AI assistance, external agents, MCP approvals, notes, recording, security catalogs, and remote monitoring.',
+          '**remote-desktop:** Isolate server-controlled RDP/VNC decoding in helper processes with bounded framebuffer resources.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          '**compatibility:** Retain readers for existing configuration, encrypted storage, backups, and remote-desktop trust data.',
+          '**platform:** Separate stable and preview application identities and update channels; provide four UI locales and native window integration.',
+          '**runtime:** Move persistence and blocking feature work to background jobs and replace broad polling with event-driven updates.',
+        ],
+      },
+    ],
+  },
+  {
     version: '[1.2.10] - 2026-09-13',
     sections: [
       {
@@ -25,7 +1021,9 @@ const changelogReleasesEn: ChangelogRelease[] = [
       },
       {
         title: 'Changed',
-        items: ['**rdp:** Remove the hover operation bar and improve transparent-window behavior on macOS.'],
+        items: [
+          '**rdp:** Remove the hover operation bar and improve transparent-window behavior on macOS.',
+        ],
       },
       {
         title: 'Fixed',
@@ -106,13 +1104,13 @@ const changelogReleasesEn: ChangelogRelease[] = [
       {
         title: 'Added',
         items: [
-          "**ssh:** Prune NyaTerm's Bash shell-integration injection commands from remote command history, including shells with `cmdhist` disabled.",
+          '**ssh:** Prune NyaTerm\'s Bash shell-integration injection commands from remote command history, including shells with `cmdhist` disabled.',
         ],
       },
       {
         title: 'Changed',
         items: [
-          "**editor:** Restyle the built-in editor's search panel with theme-aware controls, focus rings, and checkbox accents.",
+          '**editor:** Restyle the built-in editor\'s search panel with theme-aware controls, focus rings, and checkbox accents.',
           '**ssh:** Keep shell-integration injection lines within remote Linux PTY canonical-input limits.',
         ],
       },
@@ -134,7 +1132,7 @@ const changelogReleasesEn: ChangelogRelease[] = [
       {
         title: 'Fixed',
         items: [
-          '**file-drop:** Improve nested drop-zone detection by accepting only the topmost eligible drop target.',
+          '**file-drop:** Only accept the topmost eligible element as the drop target, improving nested drop-zone detection.',
           '**quick-commands:** Preserve the terminal selection while saving it as a quick command.',
           '**terminal:** Scroll to the cursor when typing with a selection and restore focus after switching tabs.',
           '**terminal:** Restore tab titles when waking a hibernated session fails.',
@@ -149,39 +1147,43 @@ const changelogReleasesEn: ChangelogRelease[] = [
       {
         title: 'Added',
         items: [
-          '**mcp:** Add the MCP sidecar, active-session reporting, session-open requests, permission modes, and Windows ACL-based discovery.',
+          '**mcp:** Add the NyaTerm MCP sidecar, active-session reporting, session-open requests, permission modes, and Windows ACL-based discovery support.',
           '**security:** Split screen locking into independent startup-lock and idle-lock settings.',
-          '**ssh:** Add SSH config import with ProxyJump and multi-hop connection support.',
-          '**sftp:** Add configurable pipeline depth and symlink-target management.',
-          '**terminal:** Add configurable right-click actions and saving selected text as a quick command.',
+          '**ssh:** Add SSH config import with `ProxyJump` and multi-hop connection support.',
+          '**sftp:** Add configurable pipeline depth and symlink-target management in file properties.',
+          '**terminal:** Add configurable right-click actions and an action to save selected text as a quick command.',
           '**asset-monitoring:** Improve incremental asset patches and session validation.',
         ],
       },
       {
         title: 'Changed',
         items: [
-          '**terminal:** Streamline context menus and improve refresh and keyword-highlighting effects.',
-          '**dependencies:** Update Tauri and Rust dependencies and add Windows security features for MCP discovery.',
+          '**terminal:** Streamline tab context-menu behavior and improve terminal refresh and keyword-highlighting effects.',
+          '**dependencies:** Update Tauri and Rust dependencies and add the Windows security features required by MCP discovery.',
           '**network:** Refresh tunnel row and runtime badge layout and styling.',
-          '**i18n:** Add translations for MCP permissions, SFTP pipeline depth, terminal actions, symlinks, and lock settings.',
+          '**i18n:** Add translations for MCP permissions, SFTP pipeline depth, terminal actions, symlink targets, and lock settings.',
         ],
       },
       {
         title: 'Fixed',
         items: [
           '**clipboard:** Support paste from Windows clipboard history in the terminal.',
-          '**serial-send:** Preserve panel input across hide and show.',
+          '**serial-send:** Preserve panel input when the serial send panel is hidden and shown again.',
           '**editor:** Reuse the terminal selection color in the built-in file editor.',
           '**ai:** Prevent IME composition Enter from submitting an AI prompt.',
         ],
       },
       {
         title: 'Performance',
-        items: ['**terminal:** Add output acknowledgement coordination, snapshot restoration, and more reliable refresh behavior.'],
+        items: [
+          '**terminal:** Add output acknowledgement coordination, snapshot restoration, and more reliable refresh behavior.',
+        ],
       },
       {
         title: 'Documentation',
-        items: ['**development:** Document all four locale files used by the project.'],
+        items: [
+          '**development:** Document all four locale files used by the project.',
+        ],
       },
     ],
   },
@@ -191,31 +1193,31 @@ const changelogReleasesEn: ChangelogRelease[] = [
       {
         title: 'Added',
         items: [
-          '**terminal:** Add hibernation and output control, image rendering, foreground-frame fallback, and improved background draining.',
+          '**terminal:** Add session hibernation and output control, image rendering, foreground-frame fallback, and improved background draining.',
           '**credential-autofill:** Detect credential prompts and offer saved credential completion.',
-          '**file-explorer:** Automatically synchronize with the terminal working directory.',
+          '**file-explorer:** Automatically synchronize the file browser with the terminal working directory.',
           '**zmodem:** Improve upload conflict handling and surface remote upload refusals.',
           '**send-command-panel:** Add an all-windows target and an option to clear serial input after sending.',
           '**settings:** Add drag-and-drop ordering for terminal font stacks.',
-          '**windows-7:** Add fixed WebView2 runtime support and dedicated build workflows.',
-          '**ai-settings:** Add selectable API formats and improve model-provider defaults.',
-          '**remote-desktop:** Add proxy and jump-host selection for RDP and VNC and improve RDP error reporting.',
+          '**windows-7:** Add fixed WebView2 runtime support and dedicated Windows 7 build workflows.',
+          '**ai-settings:** Add selectable API formats, improve model handling, and update the default Ollama URL.',
+          '**remote-desktop:** Add proxy and jump-host selection for RDP and VNC connections and improve RDP error reporting.',
           '**custom-icons:** Add custom connection icon management.',
-          '**ssh:** Add runtime modes for external invocation and protocol links.',
+          '**ssh:** Add SSH runtime modes for external invocation and protocol-link handling.',
           '**activity-bar:** Add visibility management and reset actions.',
-          '**floating-panels:** Add floating mode and persisted panel state.',
+          '**floating-panels:** Add floating mode and persisted floating-panel state.',
           '**quick-commands:** Add command-variable parsing and interactive value resolution.',
-          '**editor:** Add configurable internal and external file-open modes.',
+          '**editor:** Add configurable internal/external file-open modes.',
           '**session:** Add external local-session invocation with working-directory validation.',
         ],
       },
       {
         title: 'Changed',
         items: [
-          '**terminal:** Improve transparent backgrounds and event-listener lifecycle management.',
+          '**terminal:** Improve transparent background handling and event-listener lifecycle management.',
           '**app:** Improve child-window lifecycle handling on macOS and consolidate overlay dialogs.',
           '**ai:** Improve session-history request tracking and error handling.',
-          '**i18n:** Add and update localized text for the new settings and workflows.',
+          '**i18n:** Add and update localized text for the new settings and workflows across all supported languages.',
         ],
       },
       {
@@ -228,7 +1230,9 @@ const changelogReleasesEn: ChangelogRelease[] = [
       },
       {
         title: 'Documentation',
-        items: ['**ssh:** Document local invocation, connection link formats, and RDP/VNC proxy and jump-host support.'],
+        items: [
+          '**ssh:** Document local terminal invocation, connection link formats, and RDP/VNC proxy and jump-host support.',
+        ],
       },
     ],
   },
@@ -238,12 +1242,12 @@ const changelogReleasesEn: ChangelogRelease[] = [
       {
         title: 'Added',
         items: [
-          '**file-editor:** Add text editing with unsaved-change protection and safe close handling.',
-          '**sftp:** Classify text files for editor opening while preserving underlying errors.',
+          '**file-editor:** Add text document editing with unsaved-change protection and safe close handling.',
+          '**sftp:** Classify text files for editor opening while preserving underlying SFTP errors.',
           '**ssh:** Add configurable SSH Agent forwarding.',
           '**file-explorer:** Add a move dialog with validation and tests.',
           '**terminal-session:** Improve working-directory handling for local and WSL commands.',
-          '**child-window:** Add a drag-only macOS header region and recoverable command queues.',
+          '**child-window:** Add a drag-only macOS header region and recoverable child-window command queues.',
         ],
       },
       {
@@ -264,7 +1268,9 @@ const changelogReleasesEn: ChangelogRelease[] = [
       },
       {
         title: 'Documentation',
-        items: ['**ssh:** Document external invocation and supported protocol links.'],
+        items: [
+          '**ssh:** Document external invocation and supported protocol links.',
+        ],
       },
     ],
   },
@@ -2166,47 +3172,1047 @@ const changelogReleasesEn: ChangelogRelease[] = [
 
 const changelogReleasesZhCN: ChangelogRelease[] = [
   {
+    version: '[2.1.3] - 2026-12-15',
+    sections: [
+      {
+        title: '新增功能',
+        items: [
+          '**AI：** 新增本地 Skills 管理，支持从对话提炼可复用知识、审阅和编辑生成内容，并在对话中引用笔记。',
+          '**网络工具：** 新增内置 FTP 和只读 HTTP 文件服务器，可设置共享目录、监听地址、端口及连接限制；FTP 支持匿名或账号登录及可选上传、覆盖，HTTP 支持可选目录列表与范围下载。',
+          '**SSH 密钥：** 支持生成 Ed25519、RSA 3072/4096 密钥对，可选口令保护、查看指纹及按支持的格式导出公私钥；统一导入与生成窗口。',
+          '**终端：** 新增行高与字符间距调节，支持在文件浏览器中通过鼠标中键将路径发送到终端。',
+          '**快捷键：** 支持为同一操作添加备用快捷键，并与主快捷键统一管理。',
+          '**远程监控：** 扩展 TrueNAS CORE/SCALE、CasaOS、ZimaOS、Unraid、群晖 DSM/SRM、QNAP QTS/QuTScloud、OpenMediaVault 及 Proxmox 的系统识别、图标与版本检测。',
+        ],
+      },
+      {
+        title: '问题修复',
+        items: [
+          '**SSH：** 修复网络中断后本地端口转发无法正常恢复的问题。',
+          '**FTP 客户端：** 修复匿名登录兼容性及编辑连接后失败会话的重试问题，改善长时间批量上传和目录操作。',
+          '**SFTP：** 修复覆盖选项未正确生效的问题，并区分“发送到”菜单中的目标会话。',
+          '**Linux：** 修复 X11 环境下从 Deepin 文件管理器拖入文件的问题。',
+          '**Windows：** 更新 GPUI 依赖，修复最大化窗口状态恢复问题。',
+          '**快捷键：** 修复快捷键预览、编辑及重置状态不一致的问题。',
+        ],
+      },
+      {
+        title: '性能与稳定性优化',
+        items: [
+          '**终端：** 复用字形布局并限制滚动预取范围，减少重复渲染计算。',
+          '**网络工具：** 完善共享目录保护、FTP 上传原子替换及 FTP/HTTP 服务可中断停止机制。',
+        ],
+      },
+      {
+        title: '界面与交互优化',
+        items: [
+          '**设置：** 统一可展开菜单、工具栏和连接类型偏好设置，完善浏览器连接编辑界面。',
+          '**文件管理：** 精简“发送到”子菜单，减少重复连接信息。',
+          '**HTTP：** 优化生成的目录列表展示。',
+          '**国际化：** 同步新增功能的多语言文案和快捷键文档。',
+        ],
+      },
+      {
+        title: '发布流程优化',
+        items: [
+          '使用 Draft Release 说明生成候选版本，拒绝过期 manifest 说明，完善已验证候选版本的发布与 AUR 版本化许可证下载流程。',
+        ],
+      },
+      {
+        title: '贡献者',
+        items: [
+          '@cpf23333: 扩展 NAS 与远端系统识别（PR #1544）。',
+          '@daqiangganjun: 新增备用快捷键（PR #1540）。',
+          '@fonaix: 新增 FTP/HTTP 网络工具、修复 FTP 客户端问题并优化 HTTP 目录列表（PR #1542）。',
+        ],
+      },
+      {
+        title: '升级说明',
+        items: [
+          '新增 FTP 与 HTTP 服务不会自动启动，默认仅监听本机回环地址。对其他设备开放共享目录前，请确认访问权限和上传设置。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.2] - 2026-12-13',
+    sections: [
+      {
+        title: '新增功能',
+        items: [
+          '**终端：** 新增选区内搜索，锁定当前选区作为搜索范围，即使取消文本选中仍可继续搜索，也可切回全缓冲区搜索。',
+          '**终端：** 新增后台标签页输出活动与 BEL 响铃提醒，支持分别设置标签页活动提示、响铃标记及 Windows 任务栏闪烁。',
+          '**ADB：** 快速连接支持直接打开临时 Android 会话，支持已连接设备序列号或网络地址、IPv6 与自定义端口。',
+          '**MCP：** 在连接的 Host 支持相应能力时，可将远端 SFTP 图片直接作为 MCP 内联图片内容返回。',
+        ],
+      },
+      {
+        title: '问题修复',
+        items: [
+          '**终端：** 修复多行快捷命令一次性发送时的换行处理不一致问题。',
+          '**RDP：** 修复默认会话设置中的 RDP 后端选择未正确恢复的问题。',
+          '**远程桌面：** 修复非 Windows 平台剪贴板文件列表读取失败时的处理，并确保 Linux 文本回退仅在确实能读取文本时使用。',
+          '**文件管理：** 修复 F2 重命名需移动鼠标才出现输入框的问题，保留手动拖动后的列宽，并改善分隔线高亮反馈。',
+          '**备份恢复：** 先选择 .nya 文件再输入密码，取消过期恢复提示，并直接使用已通过认证的备份快照，避免重新打开原路径导致恢复内容不一致。',
+        ],
+      },
+      {
+        title: '界面与交互优化',
+        items: [
+          '**传输队列：** 新任务优先显示；文件管理器与独立传输队列仅在列表顶部时自动跟随新任务，避免查看历史记录时被强制滚动。',
+          '**界面：** 会话及起始页标签菜单根据本地化文本自适应尺寸，为截断的标签提供工具提示。',
+        ],
+      },
+      {
+        title: '文档与国际化',
+        items: [
+          '操作状态在显示时按当前语言本地化，同时保留提示级别；统一用户可见文本的省略号样式。',
+        ],
+      },
+      {
+        title: '发布与稳定性优化',
+        items: [
+          '支持基于已验证的 Tag 仅重建缺失平台产物，完善 Linux Focal GTK 依赖审计及 Rust CI 测试选择流程。',
+        ],
+      },
+      {
+        title: '贡献者',
+        items: [
+          '@GGGODLIN: 修复会话标签菜单对本地化文本的尺寸适配（PR #1531）。',
+          '@cpf23333: 优化备份导入顺序、操作状态本地化及省略号一致性（PR #1517、PR #1528、PR #1524）。',
+          '@fonaix: 修复非 Windows 平台远程桌面剪贴板文件列表异常处理（PR #1525）。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.1] - 2026-12-12',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**浏览器:** 在 Windows WebView2 基础上新增 macOS WKWebView 和 Linux X11 WebKitGTK 内嵌标签页，通过本地中继支持连接代理（含认证代理、ProxyCommand）或 SSH 跳板。',
+          '**容器:** 将 Docker 管理扩展至 Podman，支持 SSH 和本地会话、自动选择引擎、当前用户及 sudo 模式，以及容器、镜像、网络和卷管理。',
+          '**终端:** 支持临时切换当前会话编码而不修改保存连接，可选在复制或复用 SSH 会话时继承源工作目录，并可从命令输出任意行折叠输出。',
+          '**AI/MCP:** 将 AI 与 MCP 会话命令纳入命令历史，支持来源筛选和安全填入后手动执行；新增后台 SFTP 单文件下载，支持状态查询、取消及目标路径和覆盖选项。',
+          '**笔记:** Runbook 脚本支持 RouterOS Shell 执行。',
+          '**设置:** 自定义终端右键菜单、文件浏览器与已保存连接工具栏，支持排序、显示或固定状态调整；可单独禁用快捷键并恢复默认设置。',
+          '**macOS:** 新增纤细字体渲染选项，重启后生效。',
+          '**Linux:** 在现有 x64 兼容构建之外提供 ARM64 glibc 2.31 兼容发行包。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**浏览器:** 完善自动、内嵌标签页和系统浏览器三种打开方式及回退提示。',
+          '**文件:** 传输队列支持文件管理器任务与全部传输的范围切换，并优化任务详情和筛选。',
+          '**界面:** 优化自动化与会话日志菜单、系统发行版图标和版本信息（含 fnOS），以及账号密码对话框焦点和确认操作。',
+          '**架构:** 桌面依赖迁移至独立 GPUI 与 Kit 0.13，GPUI 桌面架构保持不变。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**终端:** 修复 SSH 认证对话框焦点、粘贴时混入 bracketed paste 控制标记、自定义高亮覆盖 ANSI 颜色，以及插入路径后丢失补全状态的问题。',
+          '**连接:** 减少 SSH 登录横幅引起的凭据误提示，修复带根路径斜杠的连接 URL 及 Windows 协议关联处理。',
+          '**命令:** 修复快捷命令重复变量在预览与实际发送时取值不一致的问题。',
+          '**AI/MCP:** 修复堡垒机业务 POSIX Shell 内联命令完成状态识别、2>&1 等文件描述符复制语法处理、取消上传后的恢复及 Agent 状态标签。',
+          '**浏览器:** 修复系统浏览器打开时对连接设置的非必要依赖，完善原生认证和宿主视图生命周期，修复 HTTP 中继转发。',
+          '**远程桌面:** 完善 Windows、macOS 和 Linux 睡眠唤醒恢复，避免重连已注销会话，并修复分离窗口全屏快捷键。',
+          '**文件:** 修复下载仍在增长的远程日志文件时的异常。',
+          '**同步:** 修复选择性宏同步的预览及校验标签，并恢复备份导入后的工作区布局。',
+          '**界面:** 修复删除笔记时阻塞其他标签页、集成标签栏窗口拖动，以及启动时字体渲染设置未生效的问题。',
+          '**更新:** 修复 macOS 更新器对内嵌原生组件的 bundle 校验。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**文件:** 共享远程目录缓存、合并重复请求、逐步展示结果并后台重新校验；上传结束时不再额外强制执行 fsync。',
+          '**发行:** 完善发行产物校验，支持从符合验证要求的原始构建产物恢复发布。',
+        ],
+      },
+      {
+        title: '兼容性',
+        items: [
+          'Linux 内嵌浏览器支持 X11，Wayland 回退至系统浏览器；macOS 内嵌页面代理要求 macOS 14 或更新版本。连接专用代理、认证和证书设置不会随系统浏览器回退生效。',
+          '暂不支持 Podman Compose；临时编码切换仅影响后续输入输出。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.1.0] - 2026-12-05',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**自动化:** 新增原生 NyaScript，支持 SSH、Telnet、串口和本地终端、保存连接与现有会话绑定、文本或正则等待、流程控制、并发任务，以及通过 secret() 显式引用凭据。',
+          '**自动化:** 提供脚本补全、高亮和诊断，支持最多 256 个目标的批量运行（1–16 并发）、暂停/恢复/停止、任务日志和报告导出；固定执行目标，人工接管时停止占用终端的脚本。',
+          '**终端宏:** 支持录制、编辑与回放终端宏，按步骤选择变量展开，与脚本共享分类、导入导出、备份和加密同步。',
+          '**工作区:** 新增标准、紧凑和专注布局，标准与紧凑布局独立保存面板设置，可配置标题栏与活动栏，并通过 Alt+Enter 切换专注模式。',
+          '**笔记:** 笔记可作为工作区标签页打开，支持 Markdown 编辑、预览及分栏模式，并可逐条向所选会话执行 Runbook 命令。',
+          '**ET:** 新增原生 Eternal Terminal 会话，支持 SSH 引导、自定义 ET 地址及服务端程序、保存连接、批量编辑、同步和 et:// 临时连接。',
+          '**Android:** 新增 USB MTP 文件浏览与传输，文件访问不再必须依赖 ADB。',
+          '**浏览器:** Windows 新增 WebView2 内嵌浏览器标签页，使用独立辅助进程并支持系统浏览器回退。',
+          '**连接:** 支持测试未保存的连接配置，保留信任校验并隔离会话状态；串口设备选择支持搜索，隧道配置支持复制。',
+          '**凭据:** 将终端凭据关联至已保存账号，多账号凭据组共享提示规则与启用状态；连接认证可绑定具体账号，并向经过校验的目标会话发送保存的密码。',
+          '**AI:** 新增自定义指令、本地文本与图片附件、问卷式交互，以及 Antigravity CLI ACP 预设。',
+          '**MCP:** 支持持久化 HTTP 访问 Token 及重新生成、审批系统通知，以及绑定已验证来源文件的后台 SFTP 上传。',
+          '**云同步:** 支持选择同步类别，将终端宏和 NyaScript 纳入备份及加密同步。',
+          '**设置:** 新增全局设置搜索，以及会话、全局和系统关键字高亮规则层级，支持编辑、排序及明暗主题预览。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**界面:** 重新整理设置分组、标题栏、活动栏及会话菜单；连接标签显示于列表、悬停详情和分享摘要。',
+          '**终端:** 命令补全优先显示在光标下方，终端内展示 ZMODEM 进度，并优化多会话命令目标及自动化菜单。',
+          '**文件:** 双栏文件管理新增行内方向复制按钮，区分永久删除与移除传输记录，确认对话框默认聚焦取消。',
+          '**设置:** 恢复字体动画拖拽排序，避免重复备选字体，并在首次启动时检测系统语言。',
+          '**架构:** 进一步拆分连接、终端、AI、笔记、设置与传输等桌面模块的职责。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**输入:** 修复 Windows AltGr 和 macOS Option 输入、输入法组合与选区丢失，以及笔记标签或侧边栏并存时的输入冲突。',
+          '**终端:** 修复 Kitty 图像定位与同步输出、缩放重置、补全弹窗边界、重连历史、环境变量赋值历史学习及 Windows CMD UTF-16LE 环境变量解码。',
+          '**SSH/Telnet:** 修复 Shell Integration 外部命令调用，改善长登录前导输出的代理及浏览器登录兼容性，并将 Telnet NOP 保活改为 TCP Keepalive。',
+          '**传输:** 修复 ZMODEM 启动文本分片泄漏、传输结束清理及对端确认丢失问题。',
+          '**RDP:** 完善 NLA/CredSSP/TLS 协商，保留保存的 NLA 设置，在服务端要求且允许密码认证时临时启用 NLA 重试，并改善密码重试与错误反馈。',
+          '**远程桌面:** 新增 RDP 重新适应窗口操作，修复缩放黑屏、ActiveX 连接遮罩残留、失败会话关闭、标签画面恢复及 macOS Metal 帧生命周期问题。',
+          '**SFTP:** 修复 Windows OpenSSH 上传、符号链接下载和列表解析、重命名焦点及目标探测、跨会话传输展示和本地拖拽选区丢失。',
+          '**FTP:** 密码认证允许空密码，保留仅包含空白的密码，并统一连接测试和正式会话的凭据选择。',
+          '**AI/MCP:** 避免请求建立后仍在执行的外部 Agent 被误判超时，修复自定义指令保存、审批通知生命周期、HTTP 监听关闭和上传重试校验。',
+          '**同步:** 修复确认无变更后重复延迟拉取的问题，改善同步数据解析兼容性。',
+          '**界面:** 修复混合 DPI 窗口恢复崩溃、笔记预览栈溢出、关闭请求丢失、重复设置编辑器及草稿被误清除。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**SSH/终端:** 在保留主机校验的前提下优化旧设备 SSH 密钥交换、ZMODEM 传输、分层关键字匹配和终端输出更新。',
+          '**文件:** 并发解析 SFTP 符号链接目标，使用 stat 探测重命名目标，并优化传输队列更新。',
+          '**桌面:** 优化 Android 投屏、内嵌浏览器和 SPICE 画面调度，减少不必要的界面构建与展示操作。',
+          '**发行:** 统一发行打包前的跨平台测试门禁，优化构建缓存及 Linux 链接，保留 glibc 2.35 标准包及 glibc 2.31 兼容包。',
+        ],
+      },
+      {
+        title: '兼容性',
+        items: [
+          '原生 RDP NLA 修复要求组件 v1.2.4 或更新版本，必要时请在插件管理手动更新。',
+          'ET 需要部署 Eternal Terminal 服务端；Android 终端与投屏仍需 ADB，Windows 内嵌浏览器依赖 WebView2。',
+          '现有独立凭据和备份保持可读。缺少账号引用或分组支持的旧版本不应编辑不支持的关联凭据；缺失账号仍可修复。',
+          '使用新同步类别、宏或脚本前建议统一升级同步设备。旧版本可保留 NyaScript 文档和新原文模式宏，但不能执行；停止脚本不会撤回已发送命令或自动发送 Ctrl+C。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.9] - 2026-11-29',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**Mosh:** 新增原生 Mosh 连接，支持 SSH 引导、UDP 恢复、本地输入预测及辅助 SSH/SFTP 服务。',
+          '**远程桌面:** 新增 SPICE 连接，支持 TCP/TLS、virt-viewer 导入、多显示器、剪贴板、文件发送和音频播放。',
+          '**RDP:** 新增本地资源重定向设置和会话全屏，具体资源支持取决于所选后端和平台。',
+          '**SSH:** 支持导入 OpenSSH ED25519-SK 和 ECDSA-SK 硬件密钥引用，并提供 FIDO2 PIN 和触摸提示。',
+          '**SSH:** 新增需主动选择的 openEuler 国密预设，支持 SM2/SM3、SM4-CTR、自定义选择 SM4-CBC，以及 SM2 OpenSSH/PKCS#8 密钥导入。',
+          '**SSH:** 可为每个 SSH 或 Mosh 连接单独选择允许用于登录的 SSH Agent 身份。',
+          '**X11:** 新增 Windows 托管 X11 组件及系统 XQuartz/Xorg 发现；共享托管服务在认证使用时启动，空闲后自动停止。',
+          '**AI:** 集成 Codex、Claude Code、Gemini CLI、OpenCode 及自定义 ACP Agent，提供配置反馈和审批控制。',
+          '**MCP:** 在 stdio 之外新增带认证的本机回环 Streamable HTTP，提供客户端配置辅助和活动查看器。',
+          '**终端:** 支持 Kitty 图像流和裁剪显示、BEL 系统提示音，并新增 Free Type 设置以控制鼠标定位光标和基于选区的 Shell 编辑。',
+          '**命令:** 新增命令发送栏，支持独立标签页、选择目标会话，并改进同步输入控制。',
+          '**文件:** 新增路径补全、编辑器及预览的多编码支持、FTP 外部编辑、重新上传，以及外部编辑器自动上传的全局偏好。',
+          '**设置:** 支持配置连接类型的显示与顺序、测试翻译服务连接，并新增巴西葡萄牙语界面和 AI 提示词。',
+          '**更新:** 支持通过 Polkit 或 sudo 授权安装已签名的 Linux deb/rpm 更新，并在安装成功后提供重启选项。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**插件:** 扩展升级为 v2 清单和 SDK，支持签名目录安装及限定范围的能力授权。保留旧 v1 目录，但扩展需要迁移；应用凭据、备份和同步格式保持兼容。',
+          '**插件:** 从插件面板安装独立发布的 RDP、VNC、SPICE 和 Android 组件，支持手动更新、回滚，并在应用升级后保留兼容版本。',
+          '**界面:** 新增会话上下文工具栏，更新插件详情和资源监控，Docker 改用紧凑列表，并统一笔记与文件的 Markdown 预览。',
+          '**AI:** 精简 Agent 设置和输入区，分离推理控制，并改进选择器反馈及主题焦点样式。',
+          '**高亮:** 新增逐规则匹配选项、会话规则优先级、按主题配置的文字和背景颜色，以及保留草稿的显式应用操作。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**安全:** 自动锁定计时纳入跨窗口输入活动，并要求解锁主密码后才能编辑 SSH 密钥。',
+          '**终端:** 在重连失败和会话关闭时保留输出，稳定行号栏宽度，即时应用换行设置，并修复备用屏幕滚动及 Kitty 图像生命周期。',
+          '**输入:** 恢复 Linux X11 输入法并跟踪 IME 光标位置，识别本地化和自定义 TUI 凭据提示，并修复 readline 历史搜索后的 Free Type 恢复。',
+          '**Windows:** 同步 PowerShell、CMD 和 Nushell 本地 Shell 目录，完善各 Shell 的路径引用，并校验原生架构的 ConPTY 宿主。',
+          '**文件:** 仅从任务自身的检查点续传以防止下载损坏，改进 FTP 重试和冲突处理，修复本地/WSL 父路径解析及浮动菜单附近的输入焦点。',
+          '**远程桌面:** 协调 RDP 重定向信任与目标路由，确保剪贴板发布归属于对应会话，提供鼠标可操作的退出全屏控件，并将 SPICE TLS 改为可选。',
+          '**AI:** 修复内嵌 Codex 的 MCP 审批和执行、交互式 SQL 命令处理，以及 Kimi 工具结构兼容性。',
+          '**设置:** 应用设置时保留工作区布局，保存时保留新增界面语言；串行协调 Android 设备发现，仅在需要时运行托管 ADB 服务。',
+          '**Linux:** 修复原生安装包构建，并在 AppImage 中包含 OpenSSL 运行库。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**传输:** 加速 ZMODEM 传输，并限制 SSH/SFTP 工作线程池规模。',
+          '**远程桌面:** 在后台合成 RDP 帧提交，减少 UI 线程工作量。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.8] - 2026-11-22',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**FTP:** 新增 FTP 连接，支持 FTPS、ASCII 传输模式和文件浏览。',
+          '**终端:** 新增只读本地模式，支持键鼠选区并暂停跟随输出，可用 Ctrl+Enter 或 macOS Command+Enter 切换。',
+          '**终端:** 新增会话关键字高亮规则及弹出编辑器、命令块标记栏显示开关，以及禁用备用屏幕滚轮模拟方向键的选项。',
+          '**连接:** 新增“保存后打开新建连接”偏好；编辑已有连接不会触发自动打开。',
+          '**终端:** 支持将操作链接中的命令插入输入行，而非立即执行。',
+          '**凭据:** 推荐提示模式匹配的 OTP 条目，并在选中时生成验证码。',
+          '**命令:** 新增快捷命令分段发送，保留字面换行和取消行为。',
+          '**桌面:** 支持跟随系统外观、鼠标模拟 Android 双指手势，以及 AI 消息复制按钮和时间戳。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**凭据:** 仅推荐提示正则匹配的凭据；未匹配的提示不再显示建议，密码自动填充也不再推荐会话连接密码。',
+          '**连接:** 按协议组织批量编辑，补齐 ADB/FTP/SSH 字段，并显示更长的连接说明。',
+          '**架构:** 将有界阻塞执行器和主机工具界面拆分到专用 crate。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**凭据:** 凭据库为空时避免将手动输入的密码记入命令跟踪，拒绝过期的填充请求，并刷新已失效的 OTP 验证码。',
+          '**终端:** 修复本地模式光标导航、选区及会话高亮，设置变更后刷新滚轮路由，并支持在连接失败页按 Enter 重连。',
+          '**AI:** 修复旧聊天快照、已保存助手消息重复及键盘复制。',
+          '**文件:** 加固 FTP 传输和会话处理；退出时在限定时间内清理应用启动的 ADB 服务。',
+          '**界面:** 修复浮动面板层级与指针隔离、Windows 分屏吸附父窗口附近的子窗口居中，以及快捷键搜索中的普通按键输入。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.7] - 2026-11-20',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**网络工具:** 新增可配置的 TFTP 服务及独立服务面板。',
+          '**文件:** 可从已保存的 SSH 连接直接打开文件管理器，新增上传/下载快捷键，并可在系统文件管理器中定位本地传输路径。',
+          '**终端:** 缺少显式 Shell 标记时，根据已确认的命令回显和返回提示符推断可撤销的命令块。',
+          '**SSH:** 新增逐连接启用旧式短 RSA 主机密钥的选项，以兼容部分网络设备，默认保持关闭。',
+          '**导入:** 完善 WindTerm 会话、账户及可选快捷栏导入。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**文件:** 统一文件管理器与文件浏览器的导航及双栏右键菜单，改进路径滚动和新建对话框焦点。',
+          '**终端:** 集中显示控制菜单，对齐 VS Code 的搜索导航，并优化深色主题高亮颜色。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**存储:** 在配置的数据目录中重建缺失或损坏的数据库前要求确认，并保留网络工具设置。',
+          '**串口:** 重连时保留设置且不重复询问，报告真实断开，将唤醒输入改为主动启用，并在云快照中保留连接时询问选项。',
+          '**Android:** 连接失败时重启已停止的 ADB 服务，避免设备发现或 Shell 会话持续受阻。',
+          '**终端:** 选择首尾可见行时不再意外滚动，并在同步输入时保留命令建议。',
+          '**界面:** 修复收藏菜单及标签子菜单定位，为网络工具对话框调暗父窗口，并确保深色主题下 AI 行内代码清晰可读。',
+          '**网络工具:** 加固 TFTP 传输和服务关闭，并针对 RustSec 安全公告更新 TLS 依赖。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**远程桌面:** 将 VNC 帧缓冲更新合成移至 UI 线程之外。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.6] - 2026-11-17',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**补全:** 支持 Shell 路径补全、自定义 JSON 补全规范，以及命令、历史和路径候选的渐进展示。',
+          '**设置:** 支持校验和恢复的数据目录切换，并可按协议配置新建连接的默认参数。',
+          '**会话:** 启动时可选择不恢复、恢复上次会话，或按顺序打开指定连接和连接分组。',
+          '**串口:** 可在连接时询问设备或波特率，并在标签标题显示实际设备。',
+          '**连接:** 增加标签搜索和连接摘要分享，并改进连接树拖放排序。',
+          '**监控:** 增加网络流量历史和按网卡监控。',
+          '**MCP:** 支持终端执行模式配置，并对适用的后台 SSH 命令有限等待结果。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**Android:** 更新屏幕操作控件，并引入 GPU 平面图像渲染路径。',
+          '**界面:** 修正容量和速率的二进制单位，并优化网络卡片、子窗口居中及悬停卡片定位。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**终端:** 修复清屏和原位输出后复用旧滚动快照，导致最新内容缺失或旧提示符重复的问题。',
+          '**补全:** 正确保留 Tab 补全后的命令历史，避免重复，并修正 Shell 路径引用及上下文校验。',
+          '**终端:** 修复折叠输出后的高亮、建议定位，以及滚动条空间和活动主题颜色查询。',
+          '**云同步:** 对部分 S3 临时故障增加重试，改进冲突反馈与数据目录恢复，包括 macOS 文件锁兼容性。',
+          '**资产:** 批量操作应用到全部选中项目，原子化删除，并修复文件剪贴板、拖放传输及图标。',
+          '**MCP:** 等待桥接协商、重连后刷新工具发现信息，并保留会话所有权。',
+          '**AI:** 修复 Agent 任务完成后下一条输入草稿丢失的问题。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**补全:** 限制本地与 SFTP 目录枚举及缓存工作，避免补全更新被慢速目录阻塞。',
+          '**远程桌面:** 减少隐藏窗口及狭窄脏区域的无效纹理上传。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.5] - 2026-11-13',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**Android:** 新增 ADB Shell 会话、设备文件浏览和传输，以及可交互的屏幕标签页。',
+          '**监控:** 新增本机与 SSH 主机端口、服务面板，支持筛选、详情、日志和确认操作。',
+          '**终端:** Shell 提供命令边界时，显示命令区块辅助线并支持折叠已完成命令输出。',
+          '**文件:** 为受支持的手动 SFTP 操作提供临时 sudo 授权。',
+          '**MCP:** 经授权后可使用已保存 SSH 连接执行后台操作，无需先打开终端标签。',
+          '**导入:** 支持通过可选主密码读取 MobaXterm 加密凭据。',
+          '**补全:** 根据历史使用情况优化全局命令建议排序。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**AI:** 支持调整输入区高度，恢复推理强度选项的正确选中样式。',
+          '**连接:** 优化相关性排序、快捷命令分类、协议图标与相关菜单。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**补全:** 修复切换 su 用户、分页和光标移动时的候选异常，区分导航与确认。',
+          '**tmux:** 修复控制模式切换与窗格写入、zsh 工作目录转义以及 lrzsz 结束标记。',
+          '**文件:** 修复多选和路径菜单，恢复预览高亮，SFTP 重试时保留冲突处理选择。',
+          '**备份:** 修复导入备份后可能无法通过主密码解锁的问题。',
+          '**设置:** 修复误报未保存更改、取消行为、恢复会话焦点及标签页位置。',
+          '**输入:** 避免 Shift+Enter 提交多行文本，支持按 Enter 创建未匹配的快捷命令分类。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**Android:** 改善断连重连、传输清理及隐藏屏幕刷新。',
+          '**监控:** 限制后台主机管理任务和提权等待，避免阻塞界面。',
+          '**补全:** 缩减内置补全目录并降低历史命令匹配开销。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.4] - 2026-11-09',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**连接:** 支持已保存连接多选，以及按协议适用字段批量编辑并选择保持、设置或清空。',
+          '**导入:** 支持导入 MobaXterm 的 SSH、RDP、Telnet、VNC 和 Serial 会话，保留书签分组与顺序。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**云同步:** 压缩本地副本、回收数据库空闲页，不改变云端同步或备份格式。',
+          '**界面:** 优化锁屏与输入控件主题、安全及 RDP/VNC 图标、连接多选和隧道菜单。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**补全:** 恢复完整命令及模糊建议，多行候选发送前经过粘贴预览。',
+          '**Telnet:** NAWS 协商成功后才发送窗口尺寸，并修复登录暂停后的快捷命令换行。',
+          '**高亮:** 修复命令输出高亮设置和内置规则保存，在保留自定义颜色时恢复 v2.0.2 预设。',
+          '**SSH:** 避免 zsh 集成注入进入持久命令历史。',
+          '**安全:** 将解锁结果返回发起操作的窗口。',
+          '**连接:** 原子提交批量编辑，并分别报告已保存、跳过和未更改的结果。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**云同步:** 将本地副本迁移、日志清理及空间回收安排在启动后的空闲阶段。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.3] - 2026-11-08',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**terminal:** 新增矩形块选择，以及按命令输出角色进行的语义高亮。',
+          '**network:** 为 Telnet 和 Raw TCP 支持代理与跳板机路由，并新增按连接配置的 SSH 兼容模式。',
+          '**connections:** 新增连接搜索、可搜索的隧道连接选择器，以及隧道分组批量操作。',
+          '**files:** 新增祖先目录导航，并改进文件选择和列表行为。',
+          '**settings:** 新增可配置的诊断日志分片大小与日志轮转。',
+          '**linux:** 新增兼容 glibc 2.31 的离线 OpenGL 发行包。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**mcp:** 统一终端任务与会话生命周期处理，改进 AI 工具错误、诊断信息及以首个问题命名的面板标题。',
+          '**cloud-sync:** 固定同步范围，并协调配置替换与活动会话之间的互斥。',
+          '**architecture:** 将文件服务、远程运维、录制流水线、更新处理、AI 客户端和云存储适配器从桌面编排中拆分。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 修复连续命令导航、Windows Ctrl+Insert 复制、macOS Option+方向键、粘贴换行、光标处输入法预编辑和行号锚点稳定性。',
+          '**workspace:** 启动会话就绪后恢复分屏布局，修复外部激活与变量提示后的终端焦点，并将会话诊断移出终端输出。',
+          '**ssh:** 切换认证方式时保留已保存的凭据，识别更多密码提示，并保留 HTTP CONNECT 后收到的首批数据。',
+          '**remote-desktop:** 修复 Windows Native RDP 会话切换卡死，恢复浮动面板关闭行为，并向 RDP 服务器报告系统主机名。',
+          '**cloud-sync:** 修复损坏的兼容指针、WebDAV 跨源读取和 Gist 版本偏好导致的同步问题，活动会话保护不再计入本地或已断开的会话。',
+          '**transfers:** 修复 trzsz 协议报文、rz 上传时间戳、接收提示残留、SFTP 上级目录选择，以及录制中的终端行编辑处理。',
+          '**import:** 为导入的 WindTerm 连接关联账户，并清零解码后的账户凭据缓冲区。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**terminal:** 减少单元格文本分配，分批处理网格摘要，并在 UI 更新之外合并关键字高亮工作。',
+          '**files:** 减少 SFTP 排序分配，并按需缓存进程搜索键。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.2] - 2026-11-04',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**tmux:** 将 tmux 控制模式（-CC）集成到 GPUI 工作区，支持远程窗口与窗格。',
+          '**remote-desktop:** 新增系统 mstsc 客户端模式，并在 UI/STA 线程上承载用户显式选择的 Windows Native RDP。',
+          '**terminal:** 新增换行模式、换行标记、交替行条纹，并优化命令行高亮。',
+          '**commands:** 新增快速命令原始发送选项，以及按标签页选择同步输入目标。',
+          '**monitoring:** 在资源监控中显示已登录用户，并改进录制面板控件。',
+          '**themes:** 更新 Dracula 配色并新增 Dracula Light。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**cloud-sync:** 将 WebDAV、S3 和 OAuth 网盘适配器迁移至 OpenDAL，OAuth 网盘使用 V4 发布流程。',
+          '**ai:** 将原生提供商迁移至 rust-genai，并改进对话文本选择和右键菜单。',
+          '**updates:** 改进 Windows 便携版更新校验、失败提示与原生能力授权。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**tmux:** 限制输入队列，保留焦点和撤销快捷键，恢复失败的接管，并在控制模式接管期间拒绝调制解调器协议传输。',
+          '**backup:** 使用加密 .nya 备份的密码封装保险库密钥。',
+          '**cloud-sync:** 在 WebDAV 重定向中保留方法与请求体，限制凭据转发，并刷新 Digest 签名。',
+          '**settings:** 保存单词分隔符，显示校验阻塞原因，校验主题草稿，并修复侧栏缩放时的崩溃与跳动。',
+          '**commands:** 保留导入的 WindTerm 多行命令与反斜杠，并改进快速切换中的名称与 IP 匹配。',
+          '**recording:** 使用本地时区写入转录时间戳。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**terminal:** 加速快照行索引、行签名计算和单元格文本读取。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.1] - 2026-11-01',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**remote-desktop:** 新增显式选择的 Windows Native RDP 后端，初期通过 ActiveX 辅助进程隔离。',
+          '**ssh:** 新增运行时凭据提示，并改进已保存密码的处理。',
+          '**terminal:** 新增命令建议补全、原生输入法预编辑绘制，以及识别软换行的快照与选择。',
+          '**transfers:** 新增批量上传冲突处理、传输面板中的文件管理器入口，以及删除任务队列。',
+          '**import:** 支持使用主密码导入受保护的 WindTerm 数据。',
+          '**desktop:** 新增 Windows URL 协议处理、macOS 模板托盘图标，以及崩溃报告清理。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**settings:** 将设置改为工作区标签页，并在关闭窗口或退出应用时保护未保存的草稿。',
+          '**cloud-sync:** 扩展加密同步与 AI 配置处理，并改进退出时的协调。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**remote-desktop:** 仅提示缺失的凭据，支持无密码 VNC 重试，保留独立 RDP 实例，并仅在网络故障后自动重连 RDP。',
+          '**vnc:** 接受协议允许的帧缓冲矩形数量，并说明经典 VNC 密码长度限制。',
+          '**files:** 允许远程文本保存创建或替换文件，并解析数字形式的文件属主。',
+          '**cloud-sync:** 当任一端没有用户内容时避免产生冲突。',
+          '**updates:** 启用关闭到托盘时仍允许更新触发退出，并遵循外部管理的更新通道。',
+          '**ai:** 模型匹配时显示现有模型，并保留 MCP 工具缓存元数据。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0] - 2026-10-28',
+    sections: [
+      {
+        title: '变更',
+        items: [
+          '**desktop:** 经历九个预览版后发布原生 GPUI 桌面应用，替换 1.x 使用的 Tauri/WebView 界面。',
+          '**compatibility:** 通过兼容读取逻辑沿用现有设置、连接、凭据、已知主机、加密备份和同步数据。',
+        ],
+      },
+      {
+        title: '新增',
+        items: [
+          '**workspace:** 提供原生标签页、分屏、专注窗格与全屏控制、布局恢复、侧面板、笔记及资产监控。',
+          '**remote-desktop:** 在辅助进程中运行 IronRDP 和 VNC 解码器，提供 RDP 文件剪贴板、高级连接选项与渲染诊断。',
+          '**ai:** 新增按凭据配置的自定义请求头，并保留原生及外部 Agent 工作流与限定范围的 MCP 授权。',
+          '**platform:** 新增窗口装饰偏好、Windows MSI 打包，并改进本地 POSIX/WSL 工作目录映射。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**remote-desktop:** 保留 RDP 默认配置，加固辅助进程启动与退出，并正确处理延迟剪贴板回复和文件元数据。',
+          '**ssh:** 保留本地 Shell 启动行为与工作目录命名空间，解码 OSC 7 百分号转义，并在会话结束时清理集成文件。',
+          '**cloud-sync:** 改进远端检查缓存、冲突恢复、同步历史与快照密码提示。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.2] - 2026-10-27',
+    sections: [
+      {
+        title: '变更',
+        items: [
+          '**desktop:** 发布最后一个 Tauri/WebView 版本；后续稳定版使用原生 GPUI 应用。',
+        ],
+      },
+      {
+        title: '新增',
+        items: [
+          '**ai:** 支持为内置 Agent 设置自定义指令。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**tmux:** 在刷新间保留输入协议状态，保持括号粘贴内容的字面值，并在控制模式下按名称发送特殊按键。',
+          '**ai:** 在命令捕获期间保留 POSIX heredoc 边界。',
+          '**platform:** 修复远程桌面 Ctrl+R 触发 WebView 刷新，并在 Windows 7 上禁用不兼容的原生透明效果。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.9] - 2026-10-23',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**cloud-sync:** 扩展快照管理，增加远端头指针与同步状态处理。',
+          '**transfers:** 新增传输任务批量准入与排队，并优化双栏文件管理器设置。',
+          '**ai:** 在聊天请求中包含系统提示上下文。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**shell:** 改进 WSL 命令构造与工作目录处理、Telnet 换行及会话重置行为。',
+          '**recording:** 改进终端执行捕获、录制控件与本地化反馈。',
+          '**desktop:** 保留对话框焦点环，并支持 macOS 标题栏双击调整窗口大小。',
+          '**highlighting:** 识别 ping 序号，并改进数字模式的边界识别。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.1] - 2026-10-22',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**tmux:** 新增控制模式工作区，将远程窗口嵌套在宿主标签页下。',
+          '**terminal:** 新增图片路径预览、运行时字符编码切换，并改进前台执行显示。',
+          '**network:** 新增隧道自动重连和 Telnet 保活设置。',
+          '**ui:** 新增俄语本地化与资源监控配置。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**tmux:** 接管前验证控制模式启动，限制捕获缓冲区，协调窗口快照，并在休眠期间保留提示符与窗格尺寸。',
+          '**terminal:** 恢复历史命令建议，保留点击命令文本中的空格，初始化 PTY 环境变量，并改进输入法处理。',
+          '**cloud-sync:** 恢复部分合并，保留使用统计元数据，并安全合并存在冲突的连接。',
+          '**ai:** 改进会话历史，并修复外部 MCP 权限状态竞争。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.8] - 2026-10-21',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**files:** 新增双栏文件管理器、文档语言识别及可配置的内置编辑器字号。',
+          '**terminal:** 新增鼠标滚轮缩放与逻辑行号。',
+          '**credentials:** 新增明确的用户名来源，并改进已保存密码的更新流程。',
+          '**themes:** 新增 WindTerm Dark 与 WindTerm Light 主题。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 无需兼容开关即可启用原生输入法，保留 ANSI 擦除操作期间的输入，并改进回滚与执行捕获。',
+          '**workspace:** 改进会话重试与标签页位置、编辑器关闭处理，以及临时 SSH 连接后的焦点恢复。',
+          '**links:** 链接识别时优先匹配完整 URL，再匹配主机端口和 IPv4。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.7] - 2026-10-17',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**themes:** 新增自定义主题管理、CSS 颜色解析、Windows Terminal JSONC 导入、窗口材质及背景透明度。',
+          '**transfers:** 显示剪贴板与发送进度，并在通过 Shell 文件后端保存时保留属主和权限。',
+          '**network:** 新增 Telnet 保活间隔，并改进远程桌面按键绑定。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**desktop:** 保护异步编辑器与会话操作，改进锁屏焦点，并支持协作取消云同步任务。',
+          '**ui:** 改进标签页排序、拖拽取消、原生菜单，以及通过 Escape 关闭传输菜单。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**terminal:** 避免在光标闪烁时重新执行完整绘制准备。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.6] - 2026-10-13',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**transfers:** 新增拖拽导出、下载到指定目录及文件拖拽聚合处理。',
+          '**security:** 新增凭据与 SSH 密钥的持久化排序。',
+          '**desktop:** 新增 Linux 托盘支持，并改进快速命令分类移动。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 改进选择端点、重排行时的侧栏时间戳、回滚限制及语义输入高亮。',
+          '**credentials:** 保存和读取密码时保留首尾空白。',
+          '**cloud-sync:** 改进快照密钥解密与更新安装时的退出协调。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.3.0] - 2026-10-07',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**web:** 新增历史 Web 测试版，提供 Docker 部署、浏览器会话及备份、导入和导出支持。',
+          '**plugins:** 新增签名市场支持、插件开发命令及 GPU 监控插件。',
+          '**ai:** 新增系统、直连、自定义代理模式，以及已保存连接和分组上下文。',
+          '**sessions:** 新增 Windows 远程桌面客户端选择、串口流控、账户与密钥排序，并改进标签页持久化。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**cloud-sync:** 保护远端头指针，并安全恢复 Gist/Gitee 容量限制导致的失败。',
+          '**vnc:** 支持 Raspberry Pi 的 RA2_256 连接，并防止过期的服务器信任状态写回。',
+          '**terminal:** 保留子 Shell 启动行为，改进 PowerShell 虚拟环境提示符，并避免 Windows 串口输入停顿。',
+          '**backup:** 改进旧版桌面备份密码处理与凭据加密校验。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.5] - 2026-10-06',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**plugins:** 引入 GPUI 插件系统，支持清单、调用及应用集成。',
+          '**files:** 新增面向字节的十六进制编辑器、远程批量删除、路径编辑及二进制文件大小单位。',
+          '**terminal:** 新增字符编码支持、命令导航、全部清除时保留输入，以及捆绑的 Microsoft ConPTY。',
+          '**monitoring:** 新增网络接口选择与图表监控。',
+          '**ai:** 新增全局代理设置、推理强度控制，并改进原生 Agent 历史与执行卡片。',
+          '**desktop:** 新增托盘交互、自定义串口波特率、录制输入设置及可配置的终端右键操作。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**remote-desktop:** 新增 RA2_256 服务器信任验证，并改进串口原始输入与 SSH 兼容性。',
+          '**cloud-sync:** 安全恢复 Gitee 快照容量，并协调阻塞任务的退出。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.4] - 2026-09-29',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**terminal:** 改进搜索匹配导航、命令搜索去重及命令建议。',
+          '**transfers:** 新增初始目录加载，改进文件浏览导航与 ZMODEM 上传提示。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 仅对获得焦点的终端输入执行终端操作，并改进终端几何与行高处理。',
+          '**remote-desktop:** 改进按键映射、修饰键处理与剪贴板格式通告。',
+          '**desktop:** 延后创建新窗口，改进凭据浮层，并由专属工作线程执行更新安装。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.2.12] - 2026-09-29',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**pane-focus:** 新增专注窗格模式和原生全屏快捷键，保留非活动窗格以便快速恢复。',
+          '**conpty:** 为 Windows 捆绑 Microsoft ConPTY，在打包时校验，并在支持信息中显示状态与版本，便携版更新时保留该组件。',
+          '**terminal:** 新增命令导航和清除快捷键，支持 SSH 回退路径及常见交互式 Shell 的退出命令。',
+          '**terminal:** 通过终端会话和同步输入目标传递原始二进制输入，包括对 Telnet 应用数据进行 IAC 转义。',
+          '**file-explorer:** 新增面向终端的文件和目录右键操作，包括在新终端中打开目录。',
+          '**import:** 新增备份恢复确认，并明确导入对话框中的来源处理。',
+          '**ai:** 重构提供商与模型设置，改进提供商配置、模型发现和推理强度元数据。',
+          '**terminal-gutter:** 按会话跟踪侧栏布局，并动态调整行号列宽。',
+          '**terminal:** 新增打开新建会话菜单的快捷键。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**rdp-clipboard:** 在通告文件剪贴板格式前协商文件传输能力，并改进剪贴板格式处理。',
+          '**sftp:** 检测交互式 Shell 是否可用，防止在仅 SFTP 会话中执行 Shell 命令。',
+          '**terminal:** 按终端实际写入的行记录时间戳，使侧栏时间戳与输出保持对齐。',
+          '**ui:** 启用自定义背景时隐藏空工作区标志。',
+          '**quick-commands:** 父分类仅显示直接归属的快速命令，不再包含子分类中的命令。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 全部清除时清除回滚，同时保留当前 Shell 的光标与重绘行为。',
+          '**zmodem:** 上传时遵循协商的控制字符转义，提高嵌套 SSH 等路径中的传输可靠性。',
+          '**ai:** 允许无密钥本地提供商发现，并保留提供商默认推理强度。',
+          '**terminal:** 恢复 SSH 回退命令导航，并改进对 psql、sqlite3 等交互程序退出命令的识别。',
+          '**local-terminal:** 打开本地终端时使用平台默认 Shell。',
+          '**windows-7:** 在 Win7 Cargo 构建前准备捆绑的 ConPTY，使发布构建正确解析后端。',
+        ],
+      },
+      {
+        title: '性能',
+        items: [
+          '**terminal:** 新增输出压力跟踪与更高效的逻辑行处理，降低大量输出、长行及折行场景中的开销。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.3] - 2026-09-27',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**workspace:** 新增专注窗格模式与原生全屏控制。',
+          '**rdp:** 通过隔离的辅助进程新增文件剪贴板，并改进键盘捕获。',
+          '**files:** 新增树形与列表视图、上传文件夹内容、终端目录操作，并改进远程文本编辑。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**security:** 隐藏已保存的密钥值，并在恢复备份前要求确认。',
+          '**terminal:** 保留各会话的侧栏宽度，改进选择自动滚动，并在重连时更新会话标识。',
+          '**editor:** 改进子窗口处理，并在保存文件后清理备份失败时显示警告。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.2] - 2026-09-22',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**workspace:** 扩展工作区与窗口状态管理，并在会话标签页上显示已保存连接的分组标签。',
+          '**docker:** 扩展 Docker 资源管理与原生面板交互。',
+          '**paste:** 使用文档编辑器审查多行粘贴。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**terminal:** 支持清除时保留输入，并改进激活与工作区状态衔接。',
+          '**transfers:** 恢复私有下载暂存，并改进资产、进程和 Docker 面板滚动。',
+          '**settings:** 保留快速命令分类选择，并改进连接编辑器草稿状态。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[1.2.11] - 2026-09-22',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**serial:** 新增通过拖拽上传的 XMODEM、YMODEM 和 ZMODEM 传输。',
+          '**auth:** 新增可复用的已保存账户，并支持独立的密码来源。',
+          '**file-explorer:** 新增可选的懒加载目录树，适用于大型远程文件系统。',
+          '**ssh:** 新增主机指纹与已知主机管理界面。',
+          '**keys:** 允许复制由已保存私钥派生的公钥。',
+          '**sftp:** 新增 SFTP 兼容模式，适用于需要保守会话处理的服务器。',
+          '**file-explorer:** 新增上传文件夹内容，并重构 SFTP 复制、剪切与粘贴流程。',
+          '**ui:** 新增 OpenWrt 连接图标。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**assets:** 以标签过滤替代操作系统与加速器过滤。',
+          '**tabs:** 将文件文档标签页与关联会话分组，关闭文档时更合理地选择相关标签页。',
+          '**cloud-sync:** 将默认同步防抖增加至 60 秒，并在同步设置无实质变化时避免重复远端校验。',
+          '**terminal:** 在终端焦点、刷新、键盘输入与右键菜单交互中遵循应用锁定状态。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '**security-auth:** 保存或删除密钥后使缓存的明文凭据失效。',
+          '**terminal:** 修复输入法下本地终端 Ctrl+U 行为，并允许终端图片解码所需的 WebAssembly 与图片插件尺寸报告。',
+          '**file-explorer:** 在虚拟化大型目录树时保留树焦点。',
+          '**updater:** 在便携版中包含 MCP 辅助程序，并避免更新时旧 MCP 备份冲突。',
+          '**importer:** 容忍不可读取的 WindTerm 自动登录数据，避免中止整个导入。',
+          '**docker:** 支持独立安装的 Docker Compose v2。',
+          '**known-hosts:** 稳定已知主机管理操作。',
+          '**windows:** 在缺少所需后端的旧版 Windows 上保护本地终端创建流程。',
+          '**ai:** 避免 UTF-8 截断崩溃，防止 Agent 命令无限等待交互输入，并在请求未指定时恢复默认 Claude 模型。',
+          '**telnet:** 中止 Telnet 连接尝试时取消待创建连接。',
+          '**settings:** 修复生产版本中关闭设置窗口需要确认两次的问题。',
+          '**activity-bar:** 隐藏一侧全部活动栏项目后，收起该侧空白区域。',
+        ],
+      },
+    ],
+  },
+  {
+    version: '[2.0.0-preview.1] - 2026-09-19',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '**desktop:** 发布首个原生 GPUI 预览版，以 Rust 重建桌面界面。',
+          '**sessions:** 在 GPUI 应用中集成 SSH、本地 PTY、Telnet、串口、RDP、VNC、SFTP、隧道及原生工作区标签页和分屏。',
+          '**tools:** 提供原生 AI 助手、外部 Agent、MCP 授权、笔记、录制、安全目录及远程监控。',
+          '**remote-desktop:** 在辅助进程中隔离服务器控制的 RDP/VNC 解码，并限制帧缓冲资源。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '**compatibility:** 保留现有配置、加密存储、备份及远程桌面信任数据的兼容读取逻辑。',
+          '**platform:** 区分稳定版与预览版应用标识和更新通道，提供四种界面语言与原生窗口集成。',
+          '**runtime:** 将持久化与功能中的阻塞工作移到后台任务，并以事件驱动更新替代大范围轮询。',
+        ],
+      },
+    ],
+  },
+  {
     version: '[1.2.10] - 2026-09-13',
     sections: [
       {
         title: '新增',
         items: [
-          '**notes:** 新增笔记导出到本地文件夹功能，并补充 UI 集成、测试和多语言文案。',
-          '**terminal:** 新增可选的粗体默认前景色高亮，主题可通过独立 foreground-intense 颜色区分粗体输出。',
-          '**ai:** Codex 前台执行命令时在终端中展示命令与输出，并遵循已配置的终端展示行数限制。',
-          '**terminal-search:** 新增搜索结果导航“循环查找”开关。',
-          '**file-explorer:** 文件和目录支持鼠标悬停查看详细信息。',
-          '**sftp:** 新增显式 SFTP-only SSH 运行模式，并支持没有交互式 Shell 的服务器直接进入文件浏览会话。',
+          '**notes:** 新增将笔记导出至本地文件夹，包含界面、测试与本地化支持。',
+          '**terminal:** 新增可选的粗体默认文本增强前景色，使主题可独立突出粗体输出。',
+          '**ai:** 按配置的终端呈现限制，在终端中显示 Codex 前台命令执行与输出。',
+          '**terminal-search:** 新增可配置的搜索匹配循环导航。',
+          '**file-explorer:** 悬停时显示文件与目录详情。',
+          '**sftp:** 新增明确的仅 SFTP SSH 运行模式，支持不提供交互式 Shell 的服务器。',
         ],
       },
       {
         title: '变更',
-        items: ['**rdp:** 移除悬浮操作栏，并改进 macOS 下透明窗口的显示行为。'],
+        items: [
+          '**rdp:** 移除 RDP 悬停操作栏，并改进 macOS 透明窗口行为。',
+        ],
       },
       {
         title: '修复',
         items: [
-          '**linux:** AppImage WebView 优先使用原生 Wayland，以改善输入法兼容性。',
-          '**terminal:** 修复 Linux IME 残留组合文本清理、Backspace 重复删除，以及 macOS 下修饰键后首次输入丢失的问题。',
-          '**terminal:** 在终端开启鼠标追踪时保留文本选择和复制能力，保持自定义复制快捷键下 Ctrl+C 中断语义，并避免右键粘贴泄漏为终端鼠标输入。',
-          '**terminal:** 修复宽字符拖选时的选区边界。',
-          '**terminal:** 修复终端重建后的输入焦点恢复，避免抢占非活动 Pane 焦点，并保持前台焦点和切换终端后的底部视口。',
-          '**ssh:** 更安全地从 SSH config 导入 `IdentityFile` 密钥，并保持原有认证语义。',
-          '**ssh:** 修复 zsh Shell 集成递归 Hook，并在重连时正确保留包含百分号转义的工作目录。',
-          '**sftp:** 重试目录列表的临时失败，区分目录上传中的可恢复与致命错误，保留部分上传结果，并将 permit 等待从初始化超时中排除。',
-          '**cloud-sync:** WebDAV 同步目录改为按层级逐级创建。',
-          '**ai:** 修复 Windows 下 Codex CLI 启动器解析，并避免活动或重连后的 AI 流被错误重新绑定或误判为占用。',
-          '**docker:** 允许停止处于“重启中”的容器，避免容器进入无法操作的卡住状态。',
-          '**window:** 避免 Linux X11 模态窗口的置顶脉冲导致部分桌面环境崩溃。',
-          '**updater:** 修复更新清单中 Linux DEB 安装包目标选择错误。',
-          '**assets:** 资产筛选改为同一维度内合并、多维度间取交集，修复组合筛选结果异常。',
-          '**ui:** 避免 Windows 下密码输入框重复显示系统原生明文查看按钮。',
-          '**settings:** 主题设计器修改即时生效，并在保留设置项拖拽交互的同时正确恢复终端焦点。',
+          '**linux:** AppImage WebView 优先使用原生 Wayland，以改进输入法兼容性。',
+          '**terminal:** 修复 Linux 输入法残留预编辑、重复退格，以及 macOS 修饰键先行时的输入丢失。',
+          '**terminal:** 终端鼠标跟踪开启时保留文本选择与复制，保留自定义复制下 Ctrl+C 中断行为，并防止右键粘贴泄漏鼠标输入。',
+          '**terminal:** 修复宽字符拖拽选择边界。',
+          '**terminal:** 终端重建后恢复焦点，不抢占非活动窗格，并在切换终端后保持视口位于底部。',
+          '**ssh:** 更安全地导入 SSH config 的 IdentityFile 密钥，同时保留认证语义。',
+          '**ssh:** 修复递归 zsh Shell 集成钩子，并在重连时保留经过百分号转义的工作目录。',
+          '**sftp:** 重试暂时性目录列表失败，区分可恢复目录上传错误与致命失败，保留部分上传结果，并将许可等待排除在初始化超时之外。',
+          '**cloud-sync:** 逐级创建嵌套的 WebDAV 同步目录。',
+          '**ai:** 修复 Windows 上的 Codex CLI 启动器解析，并防止活动或重连的 AI 流被错误重新绑定或报告为占用。',
+          '**docker:** 允许停止处于重启状态的容器，避免无法操作。',
+          '**window:** 避免可能导致部分 Linux X11 桌面环境崩溃的模态置顶脉冲。',
+          '**updater:** 在更新清单中选择正确的 Linux DEB 产物。',
+          '**assets:** 按维度组合资产过滤，同维度多选合并，不同维度取交集。',
+          '**ui:** 避免 Windows 上重复显示原生密码查看按钮。',
+          '**settings:** 立即应用主题设计器改动，保留设置拖拽交互，并正确恢复终端焦点。',
         ],
       },
       {
         title: '性能',
-        items: ['**terminal:** 限制关键词高亮和逻辑行边界检测的扫描范围，避免超长输出造成过量计算。'],
+        items: [
+          '**terminal:** 限制关键字高亮和行边界检测的逻辑行扫描，避免超长输出产生过量工作。',
+        ],
       },
     ],
   },
@@ -2216,39 +4222,41 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**resource-monitor:** 新增近期网络上传/下载流量历史曲线，并支持按会话选择具体网卡查看。',
-          '**terminal:** 新增 SSH 重连后恢复上次工作目录的可选设置，默认关闭。',
-          '**suggestions:** 命令建议被截断时显示完整命令 Tooltip，并支持鼠标悬停和键盘选中触发。',
-          '**header:** 自定义窗口控制按钮在鼠标按下时不再抢走终端焦点。',
+          '**resource-monitor:** 新增近期上传与下载流量历史，并支持按会话选择网络接口。',
+          '**terminal:** 新增 SSH 重连后恢复最后工作目录的可选设置，默认关闭。',
+          '**suggestions:** 命令建议被截断时通过提示框显示完整内容，支持悬停和键盘选择。',
+          '**header:** 防止自定义窗口控件在鼠标按下时抢走终端焦点。',
         ],
       },
       {
         title: '变更',
         items: [
-          '**saved-connections:** 将搜索改为可展开控件，支持自动聚焦、键盘导航、Escape 处理以及清空/收起操作。',
-          '**tabbar:** 调整活动与非活动标签页的背景对比度。',
-          '**terminal:** 调整动态标题选项的布局与结构，并保持原有功能行为。',
+          '**saved-connections:** 将已保存连接搜索改为可展开控件，支持自动聚焦、键盘导航、Escape 及清除和收起。',
+          '**tabbar:** 优化活动与非活动标签页背景对比度。',
+          '**terminal:** 重组动态标题控件并保留原有行为。',
         ],
       },
       {
         title: '修复',
         items: [
-          '**ssh:** 避免启动阶段的 Shell 集成注入吞掉用户输出，在执行捕获命令前取消待处理注入，并缩短异常注入等待时间、补充诊断信息。',
-          '**terminal:** 窗口重新获得焦点时刷新终端渲染，同时保留当前终端输入焦点。',
-          '**terminal:** 加固 SSH 重连时恢复上次工作目录的处理。',
-          '**file-explorer:** 修复 Windows 本地终端工作目录同步，并正确处理盘符大小写和末尾路径分隔符差异。',
-          '**terminal:** 修复 Windows 中键粘贴被错误转发为 Vim 鼠标输入的问题。',
-          '**zmodem:** 改用非阻塞文件选择器，避免文件选择阻塞终端事件流程。',
-          '**settings:** 放弃语言预览修改时恢复已提交语言，并保持预期的取消后关闭设置窗口流程。',
-          '**notes:** 修复通过右键菜单重命名笔记时输入框丢失焦点的问题。',
-          '**monitoring:** 提高 LXC、虚拟机、bond 和 bridge 环境下主网卡识别可靠性，同时继续过滤派生虚拟接口。',
-          '**ui:** 对齐可勾选菜单项的图标，并为勾选标记预留稳定空间。',
-          '**suggestions:** 确保被截断命令的 Tooltip 始终显示在命令建议弹窗之上。',
+          '**ssh:** 防止 Shell 集成启动注入吞掉用户输出，在捕获命令前取消待处理集成，并改进卡住时的处理与诊断。',
+          '**terminal:** 窗口重新获得焦点时刷新终端，并保留活动终端输入焦点。',
+          '**terminal:** 加固 SSH 重连时最后工作目录的恢复。',
+          '**file-explorer:** 修复 Windows 本地终端工作目录同步中的盘符大小写与末尾分隔符差异。',
+          '**terminal:** 防止 Windows 中键粘贴被作为 Vim 鼠标输入转发。',
+          '**zmodem:** 使用非阻塞文件选择器，避免选择文件阻塞终端事件流。',
+          '**settings:** 丢弃语言预览时恢复已提交语言，并保留预期的取消和关闭流程。',
+          '**notes:** 通过右键菜单重命名笔记时保留输入焦点。',
+          '**monitoring:** 更可靠地识别 LXC、虚拟机、bond 和 bridge 主机的主网卡，并继续过滤派生虚拟接口。',
+          '**ui:** 对齐可勾选菜单项的图标与勾选标记保留空间。',
+          '**suggestions:** 使截断命令提示框显示在命令建议弹层上方。',
         ],
       },
       {
         title: '性能',
-        items: ['**resource-monitor:** 收集网络流量历史时避免触发应用顶层重新渲染。'],
+        items: [
+          '**resource-monitor:** 采集网络流量历史时避免顶层应用重新渲染。',
+        ],
       },
     ],
   },
@@ -2258,14 +4266,14 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**ssh:** 从远程命令历史中清理 NyaTerm 注入的 Bash Shell 集成命令，并兼容已禁用 `cmdhist` 的 Shell。',
+          '**ssh:** 从远端 Bash 历史中清除 NyaTerm Shell 集成注入命令，包括关闭 cmdhist 的 Shell。',
         ],
       },
       {
         title: '变更',
         items: [
-          '**editor:** 使用主题化控件、焦点环和复选框强调色重新设计内置编辑器的搜索面板。',
-          '**ssh:** 将 Shell 集成注入脚本的单行长度控制在远程 Linux PTY 规范输入限制内。',
+          '**editor:** 为内置编辑器搜索面板应用主题控件、焦点环与复选框强调色。',
+          '**ssh:** 将 Shell 集成注入行限制在远端 Linux PTY 规范输入长度之内。',
         ],
       },
     ],
@@ -2276,21 +4284,21 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**editor:** 内置文件编辑器新增 Ctrl+鼠标滚轮缩放字体。',
-          '**quick-commands:** 终端上下文菜单新增“将选中文本保存为快捷命令”操作。',
-          '**terminal:** 新增动态终端标签标题。',
-          '**sftp:** 新增目录列表和文件状态命令的共用辅助函数。',
-          '**ai:** 改进 AI 流控制事件处理，并补充 MCP 错误的本地化文案。',
+          '**editor:** 为内置文件编辑器新增 Ctrl+鼠标滚轮字号缩放。',
+          '**quick-commands:** 新增将终端当前选择保存为快速命令的右键操作。',
+          '**terminal:** 新增动态终端标签页标题。',
+          '**sftp:** 新增共享的目录列表与文件 stat 命令辅助方法。',
+          '**ai:** 改进 AI 流控制事件处理，并新增本地化 MCP 错误提示。',
         ],
       },
       {
         title: '修复',
         items: [
-          '**file-drop:** 仅接受最上层的有效放置目标，改进嵌套放置区域的识别。',
-          '**quick-commands:** 保存快捷命令时保留终端选区。',
-          '**terminal:** 存在选区时输入会滚动到光标，并在切换标签后恢复终端焦点。',
-          '**terminal:** 休眠会话唤醒失败时恢复标签标题。',
-          '**rdp:** 编辑 RDP 连接时保留已配置的跳板机。',
+          '**file-drop:** 仅允许最上层的合适元素接收拖放，改进嵌套拖放区域识别。',
+          '**quick-commands:** 保存为快速命令时保留终端选择。',
+          '**terminal:** 在有选择时输入内容会滚动到光标，切换标签页后恢复焦点。',
+          '**terminal:** 唤醒休眠会话失败时恢复标签页标题。',
+          '**rdp:** 编辑 RDP 连接时保留配置的跳板机。',
         ],
       },
     ],
@@ -2301,39 +4309,43 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**mcp:** 新增 MCP sidecar、活动会话上报、会话打开请求、权限模式和基于 Windows ACL 的发现机制。',
+          '**mcp:** 新增 NyaTerm MCP 辅助程序、活动会话报告、打开会话请求、权限模式及基于 Windows ACL 的发现支持。',
           '**security:** 将锁屏拆分为独立的启动锁定和空闲锁定设置。',
-          '**ssh:** 新增支持 ProxyJump 和多跳连接的 SSH config 导入。',
-          '**sftp:** 新增可配置的流水线深度和符号链接目标管理。',
-          '**terminal:** 新增可配置的右键操作，并支持将选中文本保存为快捷命令。',
-          '**asset-monitoring:** 改进资产增量更新和会话校验。',
+          '**ssh:** 新增 SSH config 导入，支持 ProxyJump 与多跳连接。',
+          '**sftp:** 新增可配置的 SFTP 流水线深度，以及文件属性中的符号链接目标管理。',
+          '**terminal:** 新增可配置的右键操作，以及将选中文本保存为快速命令的操作。',
+          '**asset-monitoring:** 改进资产增量补丁与会话校验。',
         ],
       },
       {
         title: '变更',
         items: [
-          '**terminal:** 精简上下文菜单，并改进终端刷新和关键词高亮效果。',
-          '**dependencies:** 更新 Tauri 和 Rust 依赖，并为 MCP 发现功能加入 Windows 安全特性。',
-          '**network:** 调整隧道行和运行状态徽章的布局与样式。',
-          '**i18n:** 补充 MCP 权限、SFTP 流水线深度、终端操作、符号链接和锁定设置的多语言文案。',
+          '**terminal:** 精简标签页右键菜单，并改进终端刷新与关键字高亮效果。',
+          '**dependencies:** 更新 Tauri 和 Rust 依赖，新增 MCP 发现所需的 Windows 安全功能。',
+          '**network:** 更新隧道行与运行状态标记的布局和样式。',
+          '**i18n:** 新增 MCP 权限、SFTP 流水线深度、终端操作、符号链接目标和锁定设置的翻译。',
         ],
       },
       {
         title: '修复',
         items: [
-          '**clipboard:** 支持在终端中粘贴 Windows 剪贴板历史记录。',
-          '**serial-send:** 串口发送面板隐藏再显示后保留输入内容。',
-          '**editor:** 内置文件编辑器复用终端选区颜色。',
-          '**ai:** 防止输入法组合期间按 Enter 意外提交 AI 提示词。',
+          '**clipboard:** 支持在终端中从 Windows 剪贴板历史粘贴。',
+          '**serial-send:** 隐藏并重新显示串口发送面板时保留输入。',
+          '**editor:** 在内置文件编辑器中复用终端选择颜色。',
+          '**ai:** 防止输入法预编辑中的 Enter 提交 AI 提示。',
         ],
       },
       {
         title: '性能',
-        items: ['**terminal:** 新增输出确认协调、快照恢复，并提高终端刷新的可靠性。'],
+        items: [
+          '**terminal:** 新增输出确认协调、快照恢复，并改进刷新可靠性。',
+        ],
       },
       {
         title: '文档',
-        items: ['**development:** 记录项目使用的全部四个语言文件。'],
+        items: [
+          '**development:** 记录项目使用的全部四个语言文件。',
+        ],
       },
     ],
   },
@@ -2343,44 +4355,46 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**terminal:** 新增会话休眠与输出控制、图片渲染、前台帧回退和改进的后台输出排空。',
-          '**credential-autofill:** 检测凭据提示并提供已保存凭据的自动填充。',
-          '**file-explorer:** 自动与终端当前工作目录保持同步。',
+          '**terminal:** 新增会话休眠、输出控制、图片绘制、前台帧回退，并改进后台输出排空。',
+          '**credential-autofill:** 检测凭据提示，并提供已保存凭据补全。',
+          '**file-explorer:** 自动将文件浏览器与终端工作目录同步。',
           '**zmodem:** 改进上传冲突处理，并显示远端拒绝上传的原因。',
-          '**send-command-panel:** 新增“所有窗口”目标和发送后清空串口输入选项。',
-          '**settings:** 支持拖拽调整终端字体栈顺序。',
-          '**windows-7:** 新增固定版 WebView2 Runtime 支持和专用构建流程。',
-          '**ai-settings:** 新增 API 格式选择并改进模型服务商默认配置。',
+          '**send-command-panel:** 新增全部窗口发送目标，以及发送后清除串口输入的选项。',
+          '**settings:** 新增终端字体栈拖拽排序。',
+          '**windows-7:** 新增固定 WebView2 运行时支持及专用 Windows 7 构建流程。',
+          '**ai-settings:** 新增可选 API 格式，改进模型处理，并更新默认 Ollama URL。',
           '**remote-desktop:** 为 RDP 和 VNC 新增代理与跳板机选择，并改进 RDP 错误报告。',
           '**custom-icons:** 新增自定义连接图标管理。',
-          '**ssh:** 新增用于外部调用和协议链接的 SSH 运行模式。',
-          '**activity-bar:** 新增可见性管理和重置操作。',
-          '**floating-panels:** 新增浮动模式和面板状态持久化。',
-          '**quick-commands:** 新增命令变量解析和交互式取值。',
-          '**editor:** 新增可配置的内置/外部文件打开模式。',
-          '**session:** 新增外部本地会话调用和工作目录校验。',
+          '**ssh:** 为外部调用和协议链接处理新增 SSH 运行模式。',
+          '**activity-bar:** 新增活动栏可见性管理与重置操作。',
+          '**floating-panels:** 新增浮动模式，并持久保存浮动面板状态。',
+          '**quick-commands:** 新增命令变量解析与交互式取值。',
+          '**editor:** 新增可配置的内部与外部文件打开模式。',
+          '**session:** 新增外部本地会话调用及工作目录校验。',
         ],
       },
       {
         title: '变更',
         items: [
-          '**terminal:** 改进透明背景和事件监听器生命周期管理。',
-          '**app:** 改进 macOS 子窗口生命周期处理并整合覆盖层对话框。',
-          '**ai:** 改进会话历史请求跟踪和错误处理。',
-          '**i18n:** 为新增设置和流程补充、更新多语言文案。',
+          '**terminal:** 改进透明背景处理与事件监听器生命周期管理。',
+          '**app:** 改进 macOS 子窗口生命周期处理，并整合浮层对话框。',
+          '**ai:** 改进会话历史请求跟踪与错误处理。',
+          '**i18n:** 为所有支持语言中的新增设置和工作流补充与更新文案。',
         ],
       },
       {
         title: '修复',
         items: [
-          '**terminal:** OSC 133 报告命令边界时重置命令运行状态。',
+          '**terminal:** OSC 133 报告命令边界时重置运行中命令状态。',
           '**webview:** 新增受保护的强制刷新快捷键处理。',
-          '**ai:** 防止输入法组合期间按 Enter 意外提交提示词。',
+          '**ai:** 防止输入法预编辑中的 Enter 触发提示提交。',
         ],
       },
       {
         title: '文档',
-        items: ['**ssh:** 记录本地调用、连接链接格式，以及 RDP/VNC 代理和跳板机支持。'],
+        items: [
+          '**ssh:** 记录本地终端调用、连接链接格式及 RDP/VNC 代理与跳板机支持。',
+        ],
       },
     ],
   },
@@ -2390,33 +4404,35 @@ const changelogReleasesZhCN: ChangelogRelease[] = [
       {
         title: '新增',
         items: [
-          '**file-editor:** 新增文本编辑、未保存更改保护和安全关闭流程。',
-          '**sftp:** 对文本文件进行编辑器打开分类，同时保留底层错误。',
+          '**file-editor:** 新增文本文档编辑，保护未保存改动并安全处理关闭。',
+          '**sftp:** 对文本文件分类以便编辑器打开，同时保留底层 SFTP 错误。',
           '**ssh:** 新增可配置的 SSH Agent 转发。',
-          '**file-explorer:** 新增带校验和测试的移动对话框。',
-          '**terminal-session:** 改进本地和 WSL 命令的工作目录处理。',
-          '**child-window:** 新增 macOS 仅拖拽标题区域和可恢复的命令队列。',
+          '**file-explorer:** 新增移动对话框，包含校验与测试。',
+          '**terminal-session:** 改进本地与 WSL 命令的工作目录处理。',
+          '**child-window:** 新增 macOS 仅拖拽标题栏区域及可恢复的子窗口命令队列。',
         ],
       },
       {
         title: '修复',
         items: [
-          '**saved-connections:** 防止重复提交文件夹。',
-          '**context-menu:** 防止右键点击意外激活菜单项。',
-          '**local-terminal:** 改进 Shell 路径输入行为和本地化。',
-          '**macos:** 使子窗口红绿灯按钮对齐更加一致。',
+          '**saved-connections:** 防止重复提交已保存连接文件夹。',
+          '**context-menu:** 防止右键点击激活菜单项。',
+          '**local-terminal:** 改进 Shell 路径输入行为与本地化。',
+          '**macos:** 更一致地对齐 macOS 子窗口交通灯控件。',
         ],
       },
       {
         title: '性能',
         items: [
           '**terminal:** 新增备用屏幕跟踪、输出调度和 DEC 2026 帧门控。',
-          '**window:** 减少子窗口启动工作量并缩短加载时间。',
+          '**window:** 减少子窗口启动工作与加载时间。',
         ],
       },
       {
         title: '文档',
-        items: ['**ssh:** 记录外部调用和支持的协议链接。'],
+        items: [
+          '**ssh:** 记录外部调用及支持的协议链接。',
+        ],
       },
     ],
   },
