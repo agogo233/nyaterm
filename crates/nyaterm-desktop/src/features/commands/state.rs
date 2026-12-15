@@ -1966,6 +1966,31 @@ mod tests {
     }
 
     #[test]
+    fn quick_editor_label_prefill_handles_empty_blank_and_long_selections() {
+        for selected in ["", "  \n\t \n"] {
+            let editor = QuickCommandEditorState::from_terminal_selection(selected.to_string());
+            assert_eq!(editor.label, "");
+            assert_eq!(editor.command, selected);
+        }
+
+        let editor = QuickCommandEditorState::from_terminal_selection(
+            "\n   \n  echo second  \n".to_string(),
+        );
+        assert_eq!(editor.label, "echo second");
+        assert_eq!(editor.command, "\n   \n  echo second  \n");
+
+        let long = "一".repeat(80);
+        let editor = QuickCommandEditorState::from_terminal_selection(long.clone());
+        assert_eq!(editor.label, "一".repeat(60));
+        assert_eq!(editor.label.chars().count(), 60);
+        assert_eq!(editor.command, long);
+        assert_eq!(
+            editor.focused_field,
+            crate::models::QuickCommandEditorField::Command
+        );
+    }
+
+    #[test]
     fn quick_editor_category_choices_offer_creation_for_partial_but_not_exact_matches() {
         let dir = TestConfigDir::new("nyaterm-command-category-choices");
         let mut state = command_state_with_category(
