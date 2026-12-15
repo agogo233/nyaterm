@@ -156,16 +156,19 @@ fn merges_masked_translation_secrets() {
         deepl_api_key: "deepl-secret".to_string().into(),
         baidu_app_id: "baidu-id".to_string(),
         baidu_app_key: "baidu-secret".to_string().into(),
+        mtranserver_api_key: "mtranserver-secret".to_string().into(),
         ..TranslationSettings::default()
     };
     let next = TranslationSettings {
         deepl_api_key: MASKED_SECRET_VALUE.to_string().into(),
         baidu_app_key: String::new().into(),
+        mtranserver_api_key: MASKED_SECRET_VALUE.to_string().into(),
         ..current.clone()
     };
     let merged = merge_masked_translation_settings(&current, next);
     assert_eq!(merged.deepl_api_key, "deepl-secret");
     assert_eq!(merged.baidu_app_key, "");
+    assert_eq!(merged.mtranserver_api_key, "mtranserver-secret");
 }
 
 #[test]
@@ -176,4 +179,15 @@ fn parses_mtranserver_response_and_rejects_empty_results() {
     assert_eq!(parsed.detected_language, "auto");
     assert!(parse_mtranserver_response("hello", r#"{"result":""}"#).is_err());
     assert!(parse_mtranserver_response("hello", "{}").is_err());
+}
+
+#[test]
+fn older_translation_settings_without_mtranserver_fields_load_with_defaults() {
+    let legacy: TranslationSettings =
+        serde_json::from_str(r#"{"target_language":"ja","deepl_api_key":"old-key"}"#)
+            .expect("legacy settings");
+    assert_eq!(legacy.target_language, "ja");
+    assert_eq!(legacy.deepl_api_key, "old-key");
+    assert_eq!(legacy.mtranserver_url, "");
+    assert_eq!(legacy.mtranserver_api_key.expose_secret(), "");
 }

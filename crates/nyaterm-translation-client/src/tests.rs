@@ -264,10 +264,12 @@ fn mtranserver_without_api_key_sends_no_authorization_header() {
 
 #[test]
 fn rejected_http_status_and_malformed_payload_are_returned_to_the_caller() {
-    for (status, body) in [(429, "rate limited"), (200, "malformed")] {
-        let (endpoints, worker) = serve(vec![(status, body)]);
-        assert!(translate_using("google", "hello", "zh", &settings(), &endpoints).is_err());
-        worker.join().unwrap();
+    for provider in ["google", "mtranserver"] {
+        for (status, body) in [(429, "rate limited"), (200, "malformed")] {
+            let (endpoints, worker) = serve(vec![(status, body)]);
+            assert!(translate_using(provider, "hello", "zh", &settings(), &endpoints).is_err());
+            worker.join().unwrap();
+        }
     }
 }
 

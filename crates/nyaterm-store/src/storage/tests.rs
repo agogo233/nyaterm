@@ -6251,6 +6251,30 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
 }
 
 #[test]
+fn translation_settings_without_mtranserver_fields_load_with_defaults() {
+    let dir = unique_temp_dir("translation-settings-legacy");
+    let store = ConnectionStore::open(&dir).expect("store");
+    store
+        .save_settings_value(&serde_json::json!({
+            "translation": {
+                "target_language": "ja",
+                "deepl_api_key": "deepl-secret"
+            }
+        }))
+        .expect("seed legacy settings");
+
+    let loaded = store
+        .load_translation_settings()
+        .expect("load translation settings");
+    assert_eq!(loaded.target_language, "ja");
+    assert_eq!(loaded.deepl_api_key, "deepl-secret");
+    assert_eq!(loaded.mtranserver_url, "");
+    assert_eq!(loaded.mtranserver_api_key.expose_secret(), "");
+
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
 fn cloud_sync_settings_read_tauri_embedded_config_before_stale_legacy_doc() {
     let dir = unique_temp_dir("cloud-sync-embedded");
     let store = ConnectionStore::open(&dir).expect("store");
