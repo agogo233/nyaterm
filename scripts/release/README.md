@@ -359,7 +359,7 @@ Windows using `--suite windows-resources`, `--suite windows-msi` and
 `--suite diagnostic`. Selected native suites fail on missing tools, and every
 suite records its run/skip/failure counts in Job Summary.
 
-Release and Main Snapshot call the same native packaging workflow. Release also
+Release and NyaTerm Snapshot call the same native packaging workflow. Release also
 calls Linux glibc 2.31, whose ABI audit, helper lifecycle and CPU fallback smoke
 must pass. All compatibility packages and their sidecars enter `SHA256SUMS` and
 versioned GitHub/R2 assets. Existing `latest.json` and `downloads.json` platform
@@ -440,7 +440,7 @@ metadata must be recovered separately following the existing cutover runbook.
 
 ## Fixed Snapshot recovery
 
-Main Snapshot remains manual, globally serialized and not automatically
+NyaTerm Snapshot remains manual, globally serialized and not automatically
 cancelled. Before overwriting any fixed-name asset, the workflow saves the old
 release metadata, tag object and all assets in `snapshot-preimage-<attempt>`.
 It uploads and reads back every new asset before changing the tag/notes, then

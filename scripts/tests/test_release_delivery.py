@@ -396,9 +396,9 @@ class SnapshotTests(unittest.TestCase):
             self.addCleanup(mock.stop)
 
     def api(self, path, *args, **kwargs):
-        if path == "releases/tags/main-snapshot":
+        if path == "releases/tags/nyaterm-snapshot":
             return self.info
-        if path == "git/ref/tags/main-snapshot":
+        if path == "git/ref/tags/nyaterm-snapshot":
             return self.ref
         method = args[args.index("--method") + 1]
         if method in ("PATCH", "POST"):
@@ -436,7 +436,7 @@ class SnapshotTests(unittest.TestCase):
                 self.info["isDraft"] = False
             self.events.append("notes")
         elif operation == "create":
-            self.info = {"name": "NyaTerm Main Snapshot", "body": "Uploading", "isDraft": True, "isPrerelease": True}
+            self.info = {"name": "NyaTerm Snapshot", "body": "Uploading", "isDraft": True, "isPrerelease": True}
         elif operation == "delete":
             self.info = None
             self.assets = {}

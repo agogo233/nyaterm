@@ -38,6 +38,9 @@ ICON_DIR = RESOURCE_DIR / "icons"
 LICENSE_PATH = ROOT_DIR / "LICENSE"
 APP_NAME = "NyaTerm"
 APP_BIN = "nyaterm"
+# Snapshot artifacts omit the version segment from filenames; this sentinel
+# keeps the snapshot branch distinct from regular semver releases.
+SNAPSHOT_ARTIFACT_VERSION = "snapshot"
 # Only MCP is part of the base application; native protocol helpers ship as components.
 HELPER_BINS = tuple(Path(name).stem for name in windows_portable.LAYOUT["helper_files"])
 CONPTY_LICENSE = Path(__file__).with_name("conpty-license.txt")
@@ -209,10 +212,14 @@ def validate_version(raw: str, expected: str | None = None) -> str:
     return version
 
 
+def is_snapshot(artifact_version: str) -> bool:
+    return validate_artifact_version(artifact_version) == SNAPSHOT_ARTIFACT_VERSION
+
+
 def validate_artifact_version(raw: str) -> str:
     """Validate a public filename label without changing package metadata."""
     value = raw.strip()
-    if value == "main-snapshot":
+    if value == SNAPSHOT_ARTIFACT_VERSION:
         return value
     return validate_version(value)
 
@@ -226,7 +233,12 @@ def target_info(target: str) -> TargetInfo:
 
 def artifact_names(target: str, version: str) -> set[str]:
     info = target_info(target)
-    prefix = f"{APP_NAME}_{validate_artifact_version(version)}_{info.label}"
+    label = validate_artifact_version(version)
+    if is_snapshot(version):
+        if info.os_name != "windows":
+            raise ValueError("snapshot artifacts are only produced for Windows")
+        return {f"{APP_NAME}_{info.label}_portable.zip"}
+    prefix = f"{APP_NAME}_{label}_{info.label}"
     if info.os_name == "macos":
         return {f"{prefix}.dmg", f"{prefix}.app.tar.gz"}
     if info.os_name == "linux":
@@ -239,7 +251,7 @@ def artifact_names(target: str, version: str) -> set[str]:
 
 def includes_windows_msi(artifact_version: str) -> bool:
     label = validate_artifact_version(artifact_version)
-    return label != "main-snapshot" and parse_version(label).group("pre") is None
+    return label != SNAPSHOT_ARTIFACT_VERSION and parse_version(label).group("pre") is None
 
 
 def windows_msi_version(version: str) -> str:
@@ -438,10 +450,11 @@ def create_windows_packages(
               for path in portable_root.rglob("*") if path.is_file()}
     if actual != expected:
         raise RuntimeError(f"portable payload differs from contract: {actual ^ expected}")
-    portable_output = (
-        DIST_DIR / f"{APP_NAME}_{artifact_version}_{info.label}_portable.zip"
-    )
+    portable_version = "" if is_snapshot(artifact_version) else f"{artifact_version}_"
+    portable_output = DIST_DIR / f"{APP_NAME}_{portable_version}{info.label}_portable.zip"
     archive_zip(portable_root, portable_output)
+    if is_snapshot(artifact_version):
+        return
 
     installer_root = WORK_DIR / "windows-installer"
     installer_root.mkdir()

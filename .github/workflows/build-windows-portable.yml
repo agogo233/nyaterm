@@ -2,8 +2,9 @@ name: Build Windows Portable (x64)
 
 # Fork entry point: the only workflow that runs on push to main. Packaging
 # itself stays in the reusable native-package workflow (snapshot contract:
-# artifact_version/artifact_prefix are both "main-snapshot"), restricted to
-# the windows-x64 label so the artifact is the Windows portable build.
+# artifact_version "snapshot", artifact_prefix "nyaterm", artifact_suffix
+# "portable"), restricted to the windows-x64 label so the artifact is the
+# Windows portable build whose contents unpack to NyaTerm.exe directly.
 
 on:
   push:
@@ -50,6 +51,7 @@ jobs:
       labels: '["windows-x64"]'
       source_sha: ${{ github.sha }}
       version: ${{ needs.prepare.outputs.version }}
-      artifact_version: main-snapshot
+      artifact_version: snapshot
       release_type: snapshot
-      artifact_prefix: main-snapshot
+      artifact_prefix: nyaterm
+      artifact_suffix: portable

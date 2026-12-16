@@ -945,6 +945,11 @@ def verify_release(
             raise RuntimeError(f"release artifact is unexpectedly small: {name}")
 
     info = package_native.target_info(target)
+    if package_native.is_snapshot(artifact_version):
+        if info.os_name != "windows":
+            raise RuntimeError("snapshot artifacts are only produced for Windows")
+        verify_windows_portable(dist / f"{package_native.APP_NAME}_{info.label}_portable.zip", target, version)
+        return {"target": target, "version": version, "artifacts": sorted(expected_names)}
     prefix = f"{package_native.APP_NAME}_{artifact_version}_{info.label}"
     if info.os_name == "windows":
         verify_windows_portable(dist / f"{prefix}_portable.zip", target, version)

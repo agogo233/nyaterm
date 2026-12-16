@@ -19,8 +19,11 @@ FOCAL_TARGETS = {
 
 
 def packages(artifact_version: str, *, include_focal: bool = False) -> dict[tuple[str, str], set[str]]:
+    targets = package_native.TARGETS
+    if package_native.is_snapshot(artifact_version):
+        targets = {target: info for target, info in targets.items() if info.os_name == "windows"}
     result = {(target, "native"): package_native.artifact_names(target, artifact_version)
-              for target in package_native.TARGETS}
+              for target in targets}
     if include_focal:
         for target in FOCAL_TARGETS:
             result[(target, "glibc231")] = names(target, "glibc231", artifact_version)
@@ -31,7 +34,7 @@ def names(target: str, variant: str, artifact_version: str) -> set[str]:
     package_native.validate_artifact_version(artifact_version)
     if variant == "native":
         return package_native.artifact_names(target, artifact_version)
-    if target not in FOCAL_TARGETS or variant != "glibc231" or artifact_version == "main-snapshot":
+    if target not in FOCAL_TARGETS or variant != "glibc231" or artifact_version == package_native.SNAPSHOT_ARTIFACT_VERSION:
         raise ValueError("unsupported package target/variant")
     prefix = f"NyaTerm_{artifact_version}_linux_{FOCAL_TARGETS[target]}_glibc231"
     return {prefix + suffix for suffix in (".tar.gz", ".deb")}

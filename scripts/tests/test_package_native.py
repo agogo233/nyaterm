@@ -310,22 +310,23 @@ class PackageNativeTests(unittest.TestCase):
 
     def test_snapshot_is_only_allowed_as_an_artifact_label(self) -> None:
         self.assertEqual(
-            package_native.validate_artifact_version("main-snapshot"),
-            "main-snapshot",
+            package_native.validate_artifact_version("snapshot"),
+            "snapshot",
         )
         with self.assertRaises(ValueError):
-            package_native.validate_version("main-snapshot")
+            package_native.validate_version("snapshot")
         with self.assertRaises(ValueError):
             package_native.validate_artifact_version("nightly")
         self.assertEqual(
             package_native.artifact_names(
-                "x86_64-pc-windows-msvc", "main-snapshot"
+                "x86_64-pc-windows-msvc", "snapshot"
             ),
             {
-                "NyaTerm_main-snapshot_windows_x64_portable.zip",
-                "NyaTerm_main-snapshot_windows_x64-setup.exe",
+                "NyaTerm_windows_x64_portable.zip",
             },
         )
+        with self.assertRaisesRegex(ValueError, "only produced for Windows"):
+            package_native.artifact_names("x86_64-unknown-linux-gnu", "snapshot")
 
     def test_all_release_targets_have_expected_artifact_names(self) -> None:
         expected = {

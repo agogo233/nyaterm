@@ -158,17 +158,17 @@ package metadata still uses the workspace SemVer. This is reserved for the
 manual snapshot workflow and must be passed to both packaging and verification:
 
 ```bash
-NYATERM_ARTIFACT_VERSION=main-snapshot \
+NYATERM_ARTIFACT_VERSION=snapshot \
   python scripts/release/package_native.py "${TARGET}"
 python scripts/release/verify_native_package.py \
   --target "${TARGET}" --version "${VERSION}" \
-  --artifact-version main-snapshot --dist dist
+  --artifact-version snapshot --dist dist
 ```
 
 Tag releases publish the verified assets to GitHub and Cloudflare R2, then
 trigger the Gitee, AUR, and Homebrew workflows. `downloads.json` is the website
 download catalog; the signed `latest.json` exists only to migrate installed
-Tauri releases. A manual `Main Snapshot` run overwrites the `main-snapshot`
+Tauri releases. A manual `NyaTerm Snapshot` run overwrites the `nyaterm-snapshot`
 prerelease and does not publish to downstream channels. Release builds require
 the repository variables and secrets named by those workflows; missing release
 configuration is a hard failure.

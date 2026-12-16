@@ -48,19 +48,23 @@ class WindowsMsiTests(unittest.TestCase):
     def test_only_stable_releases_include_msi(self) -> None:
         for version, expected in (("2.0.0", True), ("2.0.0+build-with-hyphen", True),
                                   ("2.0.0-preview.1", False), ("2.0.0-rc.1", False),
-                                  ("main-snapshot", False)):
+                                  ("snapshot", False)):
             with self.subTest(version=version):
                 self.assertEqual(package_native.includes_windows_msi(version), expected)
                 for target in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
                     names = package_native.artifact_names(target, version)
                     self.assertEqual(sum(name.endswith(".msi") for name in names), int(expected))
-                    self.assertEqual(len(names), 3 if expected else 2)
+                    self.assertEqual(
+                        len(names),
+                        1 if version == package_native.SNAPSHOT_ARTIFACT_VERSION
+                        else (3 if expected else 2),
+                    )
 
     def test_msi_version_obeys_three_field_windows_installer_limits(self) -> None:
         for version, expected in (("v2.0.0", "2.0.0"), ("2.0.0+build.7", "2.0.0"),
                                   ("255.255.65535", "255.255.65535")):
             self.assertEqual(package_native.windows_msi_version(version), expected)
-        for version in ("256.0.0", "2.256.0", "2.0.65536", "2.0.0-preview.9", "main-snapshot"):
+        for version in ("256.0.0", "2.256.0", "2.0.65536", "2.0.0-preview.9", "snapshot"):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 package_native.windows_msi_version(version)
 

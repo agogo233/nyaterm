@@ -142,11 +142,11 @@ python scripts/release/verify_native_package.py --target "${TARGET}" --version "
 `NYATERM_ARTIFACT_VERSION` 只改变产物文件名中的版本段，包内元数据仍使用 workspace 的 SemVer。该接口仅供手动快照构建使用，打包和验包必须传入同一个值：
 
 ```bash
-NYATERM_ARTIFACT_VERSION=main-snapshot \
+NYATERM_ARTIFACT_VERSION=snapshot \
   python scripts/release/package_native.py "${TARGET}"
 python scripts/release/verify_native_package.py \
   --target "${TARGET}" --version "${VERSION}" \
-  --artifact-version main-snapshot --dist dist
+  --artifact-version snapshot --dist dist
 ```
 
 ### 外部包管理器构建
@@ -161,7 +161,7 @@ NYATERM_PACKAGE_MANAGER=nix cargo build -p nyaterm-app --release --locked
 
 该变量只对源码构建的包有意义。AUR 与 Homebrew cask 由发布产物（`.deb` / `.dmg`）重打包，更新仍由应用自身负责，无需设置。
 
-正式标签在验包后发布 GitHub Release 和 R2 版本目录，再触发 Gitee、AUR 与 Homebrew。官网读取 `downloads.json`；签名的 `latest.json` 只用于让已安装的旧 Tauri 版本迁移到 GPUI。稳定版更新 R2 根目录清单；预发布更新 `channels/preview/` 清单。所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub 和 R2；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
+正式标签在验包后发布 GitHub Release 和 R2 版本目录，再触发 Gitee、AUR 与 Homebrew。官网读取 `downloads.json`；签名的 `latest.json` 只用于让已安装的旧 Tauri 版本迁移到 GPUI。稳定版更新 R2 根目录清单；预发布更新 `channels/preview/` 清单。所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub 和 R2；它们继续采用手动升级策略。手动运行 `NyaTerm Snapshot` 会覆盖 `nyaterm-snapshot` prerelease，不发布到外部分发渠道。
 
 Release workflow 需要 `NYATERM_GITHUB_GIST_CLIENT_ID`、Gitee/R2 Variables，以及 Tauri updater、R2、Gitee、AUR、Homebrew 对应的 Secrets。相关发布步骤缺少配置时会失败，不会生成缺功能或只发布一部分渠道的正式包。
 
@@ -187,7 +187,7 @@ Rust 和 Docs 工作流先运行轻量的 `orchestrate`，验证筛选规则：P
 
 Release 和 Snapshot 共用六平台打包流程，来源记录绑定实际源码、target/variant、编译器、锁文件、构建配置与文件哈希。旧来源记录可用 `release_provenance.py verify --legacy` 验证；正式发布要求完整版本 2 记录及全部兼容包，信息不完整时重建全部产物。发布后的结构化回执供 Gitee、AUR 和 Homebrew 共用；渠道失败可单独重试。恢复步骤见 [Release 工具说明](https://github.com/nyakang/nyaterm/blob/main/scripts/release/README.md)。
 
-稳定版、预发布版和 `verify_release=true` 签名演练均包含 glibc 2.31；普通 Linux 安装包保持 glibc 2.35 基线。在对应 GitHub Release 附件或 R2 的 `releases/v<版本>/` 目录获取 `_linux_x64_glibc231.tar.gz` 或 `.deb`，并核对 `SHA256SUMS`。兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 默认只构建六平台原生包，保留 `main-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
+稳定版、预发布版和 `verify_release=true` 签名演练均包含 glibc 2.31；普通 Linux 安装包保持 glibc 2.35 基线。在对应 GitHub Release 附件或 R2 的 `releases/v<版本>/` 目录获取 `_linux_x64_glibc231.tar.gz` 或 `.deb`，并核对 `SHA256SUMS`。兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 只构建 Windows portable 包，保留 `nyaterm-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
 
 ## 文档站开发
 
