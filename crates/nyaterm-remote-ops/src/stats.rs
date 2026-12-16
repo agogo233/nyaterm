@@ -1,5 +1,6 @@
 use crate::host::HostTarget;
-use nyaterm_transport::ssh_execution::{RemoteCommandOutput, ensure_remote_command_success};
+use nyaterm_core::SecretString;
+use nyaterm_transport::ssh_execution::ensure_remote_command_success;
 use nyaterm_transport::{SshMultiplexHandle, SshSessionConfig};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
@@ -56,6 +57,8 @@ pub struct CpuInfo {
 
 #[derive(serde::Serialize, Debug, Default, Clone, PartialEq)]
 pub struct MemoryInfo {
+    #[serde(skip)]
+    pub invalid_usage: bool,
     pub used: u64,
     pub available: u64,
     pub cached: u64,
@@ -105,11 +108,28 @@ pub struct NetworkSummaryInfo {
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
 pub struct DiskInfo {
+    /// Preserve the numeric wire fields while distinguishing missing readings from zero.
+    #[serde(skip)]
+    pub invalid_usage: bool,
     pub device: String,
     pub mount: String,
     pub total: u64,
     pub available: u64,
     pub use_percent: u32,
+}
+
+impl DiskInfo {
+    pub fn usage_percent(&self) -> Option<f64> {
+        (!self.invalid_usage && self.total > 0 && self.use_percent <= 100)
+            .then_some(self.use_percent as f64)
+    }
+}
+
+impl MemoryInfo {
+    pub fn usage_percent(&self) -> Option<f64> {
+        let total = self.used.checked_add(self.available)?;
+        (!self.invalid_usage && total > 0).then(|| self.used as f64 * 100. / total as f64)
+    }
 }
 
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
@@ -152,12 +172,15 @@ impl Default for RemoteStatsOptions {
 }
 
 impl RemoteStatsOptions {
-    fn command(self) -> String {
+    // Dropbear can close the shared SSH connection for exec strings over 9000
+    // bytes. Send the complete shell command on stdin, including its arguments.
+    fn ssh_request(self) -> (&'static str, String) {
         // Only an internal boolean becomes a shell argument. No remote/user text.
-        format!(
-            "{SYSINFO_SCRIPT} nyaterm-stats {}",
+        let script = format!(
+            "exec {SYSINFO_SCRIPT} nyaterm-stats {}",
             u8::from(self.collect_logged_in_users)
-        )
+        );
+        ("sh -s", script)
     }
 }
 
@@ -978,7 +1001,13 @@ impl RemoteStatsService {
         {
             anyhow::bail!("remote stats are disabled for this SSH profile");
         }
-        let output = self.exec_success(&options.command(), "Failed to fetch stats")?;
+        let (command, script) = options.ssh_request();
+        let output = self.target.run_raw(
+            command.to_owned(),
+            Some(SecretString::new(script)),
+            STATS_TIMEOUT,
+        )?;
+        let output = ensure_remote_command_success(output, "Failed to fetch stats")?;
         let parsed = parse_stats_output(&output.stdout)?;
         Ok(sampler.complete_snapshot_at(
             session_id,
@@ -986,14 +1015,6 @@ impl RemoteStatsService {
             Instant::now(),
             options.network_interval,
         ))
-    }
-
-    fn exec_success(&self, command: &str, context: &str) -> anyhow::Result<RemoteCommandOutput> {
-        self.target.ensure_probes_allowed()?;
-        let output = self
-            .target
-            .run_raw(command.to_string(), None, STATS_TIMEOUT)?;
-        ensure_remote_command_success(output, context)
     }
 }
 /// `uname -s` names the kernel; people know the product.
@@ -1112,9 +1133,12 @@ pub fn parse_stats_output(output: &str) -> anyhow::Result<ParsedRemoteStats> {
             }
 
             "MEMORY" if cols.len() >= 4 => {
+                let used = cols[1].parse();
+                let available = cols[2].parse();
                 stats.memory = MemoryInfo {
-                    used: cols[1].parse().unwrap_or(0),
-                    available: cols[2].parse().unwrap_or(0),
+                    invalid_usage: used.is_err() || available.is_err(),
+                    used: used.unwrap_or(0),
+                    available: available.unwrap_or(0),
                     cached: cols[3].parse().unwrap_or(0),
                     free: cols.get(4).and_then(|value| value.parse().ok()),
                     buffers: cols.get(5).and_then(|value| value.parse().ok()),
@@ -1198,12 +1222,14 @@ pub fn parse_stats_output(output: &str) -> anyhow::Result<ParsedRemoteStats> {
                 }
 
                 if seen_disk_mounts.insert(mount.to_string()) {
+                    let use_percent = cols[5].parse();
                     stats.disks.push(DiskInfo {
+                        invalid_usage: use_percent.is_err(),
                         device: cols[1].to_string(),
                         mount: mount.to_string(),
                         total: cols[3].parse().unwrap_or(0),
                         available: cols[4].parse().unwrap_or(0),
-                        use_percent: cols[5].parse().unwrap_or(0),
+                        use_percent: use_percent.unwrap_or(0),
                     });
                 }
             }
@@ -2359,6 +2385,18 @@ printf "%s\n" "$os"
     }
 
     #[test]
+    fn usage_distinguishes_invalid_fields_from_zero() {
+        let parsed = parse_stats_output(
+            "MEMORY\t-\t100\t0\nDISK\t/dev/x\t/\t100\t50\t-\nDISK\t/dev/y\t/data\t100\t100\t0\n",
+        )
+        .unwrap()
+        .stats;
+        assert_eq!(parsed.memory.usage_percent(), None);
+        assert_eq!(parsed.disks[0].usage_percent(), None);
+        assert_eq!(parsed.disks[1].usage_percent(), Some(0.));
+    }
+
+    #[test]
     fn parse_stats_output_deduplicates_disk_mounts() {
         let stats = parse_stats_output(
             "DISK\t/dev/sda1\t/\t10000\t4000\t60\n\
@@ -2575,17 +2613,15 @@ printf "%s\n" "$os"
                     &format!("printf called >\"$NYATERM_WHO_CALLS\"\n{body}"),
                 );
             }
-            // Feed the command through stdin: Windows caps MSYS command-line
-            // arguments below the stats script length. Production still sends
-            // the same command through the SSH exec channel for the remote
-            // shell to parse.
-            let command = RemoteStatsOptions {
+            let (command, script) = RemoteStatsOptions {
                 collect_logged_in_users: enabled,
                 ..Default::default()
             }
-            .command();
+            .ssh_request();
+            assert_eq!(command, "sh -s");
+            assert!(command.len() <= 9000, "Dropbear exec limit exceeded");
             let mut child = Command::new(&shell)
-                .arg("-s")
+                .args(["-c", command])
                 .env("PATH", &bin)
                 .env("TMPDIR", dir.path())
                 .env("NYATERM_WHO_CALLS", &marker)
@@ -2598,7 +2634,7 @@ printf "%s\n" "$os"
                 .stdin
                 .take()
                 .unwrap()
-                .write_all(command.as_bytes())
+                .write_all(script.as_bytes())
                 .unwrap();
             let output = child.wait_with_output().unwrap();
             assert!(

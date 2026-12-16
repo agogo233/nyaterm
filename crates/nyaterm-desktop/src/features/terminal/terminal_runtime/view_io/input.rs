@@ -409,6 +409,7 @@ impl NyaTermApp {
     pub(in crate::features) fn send_terminal_key_event(
         &mut self,
         event: &KeyDownEvent,
+        capslock: gpui::Capslock,
         track_suggestions: bool,
         cx: &mut Context<Self>,
     ) -> bool {
@@ -451,8 +452,7 @@ impl NyaTermApp {
         {
             return false;
         }
-        let Some(primary_bytes) =
-            self.terminal_key_bytes_for_event_for_session(Some(&session_id), event)
+        let Some(primary_bytes) = self.terminal_key_press_bytes(Some(&session_id), event, capslock)
         else {
             return false;
         };
@@ -506,8 +506,7 @@ impl NyaTermApp {
                 continue;
             }
             let peer_encode_started_at = Instant::now();
-            let Some(peer_bytes) =
-                self.terminal_key_bytes_for_event_for_session(Some(&peer_id), event)
+            let Some(peer_bytes) = self.terminal_key_press_bytes(Some(&peer_id), event, capslock)
             else {
                 encode_duration += peer_encode_started_at.elapsed();
                 continue;
@@ -584,6 +583,7 @@ impl NyaTermApp {
     pub(in crate::features) fn send_terminal_key_release_event(
         &mut self,
         event: &KeyUpEvent,
+        capslock: gpui::Capslock,
         cx: &mut Context<Self>,
     ) -> bool {
         let Some(session_id) = self.session.active_id_owned() else {
@@ -621,7 +621,7 @@ impl NyaTermApp {
             return false;
         }
         let Some(primary_bytes) =
-            self.terminal_key_release_bytes_for_event_for_session(Some(&session_id), event)
+            self.terminal_key_release_bytes(Some(&session_id), event, capslock)
         else {
             return false;
         };
@@ -642,8 +642,7 @@ impl NyaTermApp {
             }
         }
         for peer_id in peers {
-            let Some(peer_bytes) =
-                self.terminal_key_release_bytes_for_event_for_session(Some(&peer_id), event)
+            let Some(peer_bytes) = self.terminal_key_release_bytes(Some(&peer_id), event, capslock)
             else {
                 continue;
             };
@@ -2062,7 +2061,8 @@ impl NyaTermApp {
             kitty_keyboard_report_alternate_keys,
             kitty_keyboard_report_all_keys_as_esc,
             kitty_keyboard_report_associated_text,
-            alt_arrows_word_jump: self.settings.summary().interaction_alt_as_meta,
+            kitty_keyboard_caps_lock: false,
+            alt_as_meta: self.settings.summary().interaction_alt_as_meta,
         }
     }
 
@@ -2071,11 +2071,18 @@ impl NyaTermApp {
         session_id: Option<&str>,
         event: &KeyDownEvent,
     ) -> Option<Vec<u8>> {
-        terminal_key_bytes_for_mode_and_settings(
-            event,
-            self.terminal_key_mode_for_session(session_id),
-            self.settings.summary().interaction_alt_as_meta,
-        )
+        self.terminal_key_press_bytes(session_id, event, gpui::Capslock::default())
+    }
+
+    fn terminal_key_press_bytes(
+        &self,
+        session_id: Option<&str>,
+        event: &KeyDownEvent,
+        capslock: gpui::Capslock,
+    ) -> Option<Vec<u8>> {
+        let mut mode = self.terminal_key_mode_for_session(session_id);
+        mode.kitty_keyboard_caps_lock = capslock.on;
+        terminal_key_bytes_for_mode(event, mode)
     }
 
     pub(in crate::features) fn terminal_should_defer_key_text_to_input_handler(
@@ -2091,58 +2098,34 @@ impl NyaTermApp {
     pub(in crate::features::terminal) fn terminal_prefers_option_text(
         &self,
         keystroke: &gpui::Keystroke,
+        cx: &gpui::App,
     ) -> bool {
-        cfg!(target_os = "macos")
+        cx.platform_info().is_mac()
             && terminal_option_text_input(
                 keystroke,
                 self.settings.summary().interaction_alt_as_meta,
             )
     }
 
-    pub(in crate::features) fn terminal_key_release_bytes_for_event_for_session(
+    fn terminal_key_release_bytes(
         &self,
         session_id: Option<&str>,
         event: &KeyUpEvent,
+        capslock: gpui::Capslock,
     ) -> Option<Vec<u8>> {
-        terminal_key_release_bytes_with_mode(event, self.terminal_key_mode_for_session(session_id))
+        let mut mode = self.terminal_key_mode_for_session(session_id);
+        mode.kitty_keyboard_caps_lock = capslock.on;
+        terminal_key_release_bytes_with_mode(event, mode)
     }
 }
 
-pub(super) fn terminal_key_bytes_for_mode_and_settings(
+pub(super) fn terminal_key_bytes_for_mode(
     event: &KeyDownEvent,
     mode: TerminalKeyMode,
-    alt_as_meta: bool,
 ) -> Option<Vec<u8>> {
     // Prefer structured CSI for modified arrows (Ctrl/Alt) from terminal_key_bytes.
     if let Some(bytes) = terminal_key_bytes_with_mode(event, mode) {
         return Some(bytes);
-    }
-    // Alt-as-meta uses the layout key, not the Option-generated text in key_char.
-    // GPUI folds shifted punctuation into key but retains Shift for ASCII letters.
-    if alt_as_meta
-        && event.keystroke.modifiers.alt
-        && !event.keystroke.modifiers.control
-        && !event.keystroke.modifiers.platform
-        && !event.keystroke.modifiers.function
-    {
-        let key = event.keystroke.key.as_str();
-        let input = if key.chars().count() == 1 {
-            Some(key)
-        } else if key == "space" {
-            Some(" ")
-        } else {
-            event.keystroke.key_char.as_deref()
-        };
-        if let Some(input) = input.filter(|input| !input.is_empty()) {
-            let mut bytes = Vec::with_capacity(input.len() + 1);
-            bytes.push(0x1b);
-            if event.keystroke.modifiers.shift {
-                bytes.extend_from_slice(input.to_ascii_uppercase().as_bytes());
-            } else {
-                bytes.extend_from_slice(input.as_bytes());
-            }
-            return Some(bytes);
-        }
     }
     // Preserve legacy Alt word operations outside macOS. On macOS, disabling
     // Meta reserves Option text (including b/f/d) for native composition.
